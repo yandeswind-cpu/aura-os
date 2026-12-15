@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- Aura OS: desktop right-click menu (see labwc-menu(5)).
+     The full application menu is the Aura menu, opened by the first item. -->
+<openbox_menu>
+  <menu id="root-menu" label="">
+    <item label="Приложения Aura">
+      <action name="Execute" command="aura-menu --toggle" />
+    </item>
+    <separator />
+    <item label="Терминал">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="Файлы">
+      <action name="Execute" command="pcmanfm" />
+    </item>
+    <separator />
+    <item label="Перечитать настройки">
+      <action name="Reconfigure" />
+    </item>
+    <item label="Перезагрузить">
+      <action name="Execute" command="sudo -n systemctl reboot" />
+    </item>
+    <item label="Выключить">
+      <action name="Execute" command="sudo -n systemctl poweroff" />
+    </item>
+  </menu>
+</openbox_menu>

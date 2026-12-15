@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<!-- Aura OS: labwc window manager configuration (see labwc-config(5)). -->
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>10</gap>
+    <adaptiveSync>no</adaptiveSync>
+  </core>
+
+  <placement>
+    <policy>cascade</policy>
+  </placement>
+
+  <theme>
+    <name>Aura</name>
+    <icon>Adwaita</icon>
+    <cornerRadius>12</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <maximizedDecoration>titlebar</maximizedDecoration>
+    <titlebar>
+      <layout>icon:iconify,max,close</layout>
+      <showTitle>yes</showTitle>
+    </titlebar>
+  </theme>
+
+  <desktops number="1" />
+
+  <keyboard>
+    <default />
+    <!-- Aura menu -->
+    <keybind key="W-space">
+      <action name="Execute" command="aura-menu --toggle" />
+    </keybind>
+    <keybind key="Super_L" onRelease="yes">
+      <action name="Execute" command="aura-menu --toggle" />
+    </keybind>
+    <!-- Terminal -->
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <!-- Window actions -->
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="A-Tab">
+      <action name="NextWindow" />
+    </keybind>
+    <keybind key="A-S-Tab">
+      <action name="PreviousWindow" />
+    </keybind>
+    <!-- Screenshot to ~/Pictures/aura -->
+    <keybind key="Print">
+      <action name="Execute" command="sh -c 'mkdir -p ~/Pictures/aura &amp;&amp; grim ~/Pictures/aura/shot-$(date +%s).png'" />
+    </keybind>
+  </keyboard>
+
+  <mouse>
+    <default />
+  </mouse>
+
+  <windowRules>
+    <windowRule identifier="aura-panel" skipTaskbar="yes" skipWindowSwitcher="yes" />
+    <windowRule identifier="aura-menu" skipTaskbar="yes" skipWindowSwitcher="yes" />
+  </windowRules>
+</labwc_config>

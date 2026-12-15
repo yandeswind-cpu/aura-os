@@ -1,0 +1,15 @@
+#!/bin/sh
+# Aura session launcher. Started from ~/.profile on tty1 (console autologin).
+# It starts labwc, which reads the Aura configuration from /etc/xdg/labwc and
+# runs /usr/bin/aura-panel through its autostart script.
+
+# No GPU acceleration on QEMU (dummy-virt) or similar VMs: use software rendering.
+if [ -r /proc/device-tree/compatible ] && grep -qa 'dummy-virt' /proc/device-tree/compatible 2>/dev/null; then
+    export WLR_RENDERER=pixman
+fi
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Aura
+export XDG_SESSION_DESKTOP=Aura
+
+exec labwc "$@"

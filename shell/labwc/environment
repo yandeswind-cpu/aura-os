@@ -1,0 +1,7 @@
+# Aura session environment, read by labwc (KEY=value per line, no shell syntax).
+XDG_CURRENT_DESKTOP=Aura
+XDG_SESSION_DESKTOP=Aura
+GDK_BACKEND=wayland,x11
+QT_QPA_PLATFORM=wayland;xcb
+XCURSOR_THEME=Adwaita
+XCURSOR_SIZE=24

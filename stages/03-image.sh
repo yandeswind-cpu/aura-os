@@ -16,7 +16,7 @@ case "$FLAVOR" in qemu|rpi5) ;; *) die "usage: 03-image.sh <qemu|rpi5>" ;; esac
 
 : "${ROOTFS:?}" "${OUT_DIR:?}" "${BUILD_DIR:?}"
 ROOT_SLACK_MB="${ROOT_SLACK_MB:-1024}"
-BOOT_PARTITION_MB="${BOOT_PARTITION_MB:-64}"
+BOOT_PARTITION_MB="${BOOT_PARTITION_MB:-128}"
 
 [ -d "$ROOTFS" ] || die "root filesystem not found: $ROOTFS"
 

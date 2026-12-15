@@ -1,0 +1,9 @@
+# Aura OS — Raspberry Pi 5 boot configuration (first FAT partition).
+# Kernel and initrd are placed on this partition by stages/03-image.sh.
+arm_64bit=1
+kernel=kernel8.img
+initramfs initrd.img followkernel
+device_tree=bcm2712-rpi-5-b.dtb
+cmdline=cmdline.txt
+disable_overscan=1
+enable_uart=1

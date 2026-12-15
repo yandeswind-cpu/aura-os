@@ -53,7 +53,8 @@ jobs:
       - name: Build rootfs and images
         run: |
           set -o pipefail
-          sudo ./build.sh all 2>&1 | tee build.log
+          chmod +x build.sh tools/*.sh shell/session/aura-session shell/labwc/autostart shell/labwc/shutdown
+          sudo bash ./build.sh all 2>&1 | tee build.log
 
       - name: Prepare release files
         run: |

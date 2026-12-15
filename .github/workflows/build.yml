@@ -1,0 +1,145 @@
+name: Build Aura OS images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'build.sh'
+      - 'config/**'
+      - 'lib/**'
+      - 'stages/**'
+      - 'files/**'
+      - 'shell/**'
+      - 'tools/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-images
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost "${AGENT_TOOLSDIRECTORY:-/opt/hostedtoolcache}" 2>/dev/null || true
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap qemu-user-static dosfstools mtools fdisk util-linux e2fsprogs
+          sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+          ls -l /proc/sys/fs/binfmt_misc/ | grep -i aarch64 || {
+            echo "arm64 binfmt is not registered"; exit 1; }
+
+      - name: Build rootfs and images
+        run: |
+          set -o pipefail
+          sudo ./build.sh all 2>&1 | tee build.log
+
+      - name: Prepare release files
+        run: |
+          set -euxo pipefail
+          cd build/out
+          sha256sum aura-os-*.img | tee SHA256SUMS
+          rm -rf release && mkdir -p release
+          for img in aura-os-*.img; do
+            size=$(stat -c%s "$img")
+            if [ "$size" -gt $((1900 * 1024 * 1024)) ]; then
+              echo "$img is larger than 1900 MiB: splitting"
+              split -b 1900M -d -a 2 "$img" "release/$img.part"
+            else
+              cp "$img" release/
+            fi
+          done
+          cp SHA256SUMS release/
+          cp qemu/vmlinuz release/aura-os-qemu-vmlinuz
+          cp qemu/initrd.img release/aura-os-qemu-initrd.img
+          cp "$GITHUB_WORKSPACE/README.md" release/README.md
+          cd release && ls -la && sha256sum *
+
+      - name: Upload artifacts (backup copy)
+        uses: actions/upload-artifact@v4
+        with:
+          name: aura-os-v0.1
+          path: |
+            build/out/release/*
+            build.log
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release v0.1
+        if: github.ref == 'refs/heads/main' && success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1
+          name: Aura OS 0.1 — образы для QEMU и Raspberry Pi 5
+          body: |
+            Образы Aura OS 0.1, собранные автоматически в GitHub Actions.
+
+            **Файлы**
+
+            - `aura-os-qemu.img` (или части `aura-os-qemu.img.part00`, `.part01`, …) — диск для QEMU
+            - `aura-os-qemu-vmlinuz`, `aura-os-qemu-initrd.img` — ядро и initrd для QEMU
+            - `aura-os-rpi5.img` (или части `aura-os-rpi5.img.part00`, `.part01`, …) — образ для Raspberry Pi 5
+            - `SHA256SUMS` — контрольные суммы целых образов
+            - `README.md` — инструкция
+
+            **Если образ разбит на части (больше 1.9 ГБ)**
+
+            ```bash
+            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
+            curl -LO "$base/SHA256SUMS"
+            curl -LO "$base/aura-os-rpi5.img.part00"
+            curl -LO "$base/aura-os-rpi5.img.part01"   # и так далее, все части
+            cat aura-os-rpi5.img.part* > aura-os-rpi5.img
+            grep aura-os-rpi5.img SHA256SUMS | sha256sum -c -
+            ```
+
+            **Запуск в QEMU**
+
+            ```bash
+            curl -LO "$base/aura-os-qemu.img"            # или склейте части, как выше
+            curl -LO "$base/aura-os-qemu-vmlinuz"
+            curl -LO "$base/aura-os-qemu-initrd.img"
+            AURA_IMAGE=aura-os-qemu.img \
+            AURA_QEMU_KERNEL=aura-os-qemu-vmlinuz \
+            AURA_QEMU_INITRD=aura-os-qemu-initrd.img tools/run-qemu.sh
+            ```
+
+            **Запись на SD-карту для Raspberry Pi 5**
+
+            ```bash
+            sudo dd if=aura-os-rpi5.img of=/dev/sdX bs=4M status=progress conv=fsync
+            ```
+          files: build/out/release/*
+          overwrite_files: true
+          fail_on_unmatched_files: true
+
+      - name: Save failure log to branch ci-logs
+        if: failure()
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          {
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            tail -c 150000 build.log 2>/dev/null || echo "build.log is missing"
+          } > ci-failure.log
+          git checkout --orphan ci-logs
+          git add -f ci-failure.log
+          git commit -m "ci: failure log for run $GITHUB_RUN_ID"
+          git push --force origin ci-logs

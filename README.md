@@ -2,29 +2,26 @@
 
 Aura OS — это Debian (arm64, trixie) со своей оболочкой **Aura**: своя панель, своё меню приложений с поиском, своя тема и своя сессия на Wayland (labwc). Система собирается в образ диска одной командой. Есть два образа:
 
-- **`aura-os-rpi5.img`** — для Raspberry Pi 5 (SD-карта, загрузка через u-boot/фирменный загрузчик Pi);
+- **`aura-os-rpi5.img`** — для Raspberry Pi 5 (SD-карта, загрузка через загрузочную FAT-часть с фирменными файлами Pi);
 - **`aura-os-qemu.img`** + ядро + initrd — для запуска в QEMU на обычном компьютере.
 
 Стандартный рабочий стол Debian не ставится и ничего не переименовывает: Aura — отдельная сессия.
 
 ## Готовый образ (без своей Linux-машины)
 
-Образы собирает GitHub Actions на `ubuntu-latest` (workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)) и выкладывает в релиз **[v0.1](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.1)**. Прямые ссылки на файлы не требуют входа в GitHub. GitHub не принимает в релиз файлы больше 2 ГБ, поэтому большой образ режется на части по 1900 МиБ (`*.img.part00`, `*.img.part01`, …).
+Образы собирает GitHub Actions на `ubuntu-24.04` (workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)) и выкладывает в релиз **[v0.1](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.1)**. Прямые ссылки на файлы не требуют входа в GitHub. GitHub не принимает в релиз файлы больше 2 ГБ, поэтому большие образы лежат частями по 1900 МиБ (`*.img.part00`, `*.img.part01`).
 
 ### Скачать и склеить образ для Raspberry Pi 5
 
 ```bash
 base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
 curl -LO "$base/SHA256SUMS"
-# скачай все части образа (список частей — на странице релиза):
 curl -LO "$base/aura-os-rpi5.img.part00"
-curl -LO "$base/aura-os-rpi5.img.part01"    # и так далее, если частей больше
+curl -LO "$base/aura-os-rpi5.img.part01"
 cat aura-os-rpi5.img.part* > aura-os-rpi5.img
 # проверить контрольную сумму:
 grep aura-os-rpi5.img SHA256SUMS | sha256sum -c -
 ```
-
-Если образ поместился целиком, в релизе лежит просто `aura-os-rpi5.img` — тогда скачивается он, без склейки.
 
 Запись на SD-карту (вставить карту, `/dev/sdX` — её устройство, проверить через `lsblk`):
 
@@ -39,7 +36,9 @@ sudo dd if=aura-os-rpi5.img of=/dev/sdX bs=4M status=progress conv=fsync
 ```bash
 base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
 curl -LO "$base/SHA256SUMS"
-curl -LO "$base/aura-os-qemu.img"     # или части + cat, как выше
+curl -LO "$base/aura-os-qemu.img.part00"
+curl -LO "$base/aura-os-qemu.img.part01"
+cat aura-os-qemu.img.part* > aura-os-qemu.img
 curl -LO "$base/aura-os-qemu-vmlinuz"
 curl -LO "$base/aura-os-qemu-initrd.img"
 grep aura-os-qemu.img SHA256SUMS | sha256sum -c -
@@ -51,6 +50,27 @@ tools/run-qemu.sh
 ```
 
 Нужны `qemu-system-arm` (`sudo apt install qemu-system-arm`) и файл `tools/run-qemu.sh` из этого репозитория. Также есть запасной вариант: вкладка **Actions** → запуск «Build Aura OS images» → артефакт `aura-os-v0.1` (хранится 30 дней).
+
+## Файлы релиза v0.1
+
+Сборка от 2026-12-15, workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/49506311541
+
+| Файл | Размер | Что это |
+|---|---|---|
+| `aura-os-rpi5.img.part00`, `aura-os-rpi5.img.part01` | 1900.0 МиБ + 469.0 МиБ | образ для Raspberry Pi 5 (2484076544 байт) |
+| `aura-os-qemu.img.part00`, `aura-os-qemu.img.part01` | 1900.0 МиБ + 341.0 МиБ | диск для QEMU (2349858816 байт) |
+| `aura-os-qemu-vmlinuz`, `aura-os-qemu-initrd.img` | 36.0 МиБ, 35.5 МиБ | ядро и initrd для QEMU |
+| `SHA256SUMS` | — | sha256 целых образов |
+| `README.md` | — | этот файл |
+
+Контрольные суммы целых (склеенных) образов:
+
+```
+f9c4118468950caccb9a65f4909fa95a3373192d144ead3a56542a532ade2bdb  aura-os-qemu.img
+cedcba149d677ba8f43c31e76ea129283d0b017164e5203cb32c17e07f6c480b  aura-os-rpi5.img
+```
+
+Запасной вариант: артефакт `aura-os-v0.1` во вкладке Actions (1073 МиБ, хранится до 2027-01-14).
 
 ## Что умеет оболочка Aura
 
@@ -107,7 +127,7 @@ sudo ./build.sh qemu --reuse-rootfs   # переиспользовать build/r
 | 00 | `stages/00-base.sh` | `debootstrap --arch=arm64 --foreign trixie` + второй этап под `qemu-user-static` |
 | 01 | `stages/01-system.sh` | apt-репозитории, базовые пакеты (systemd, dbus, NetworkManager, sudo, curl…), имя машины, часовой пояс, пользователь и группы, sudoers, автологин на tty1, `~/.profile` |
 | 02 | `stages/02-gui.sh` | `linux-image-arm64`, `raspi-firmware`, `firmware-brcm80211`, labwc, swaybg, foot, mousepad, pcmanfm, xwayland, GTK4 + PyGObject + gtk4-layer-shell; копирует оболочку Aura, тему, конфиг labwc; собирает `aura-toplevel` из C; генерирует обои; удаляет build-зависимости |
-| 03 | `stages/03-image.sh` | qemu: ext4-образ (`mkfs.ext4 -d`) + GPT-таблица через `sfdisk` и `dd`; rpi5: FAT32-раздел `AURA-BOOT` (`mkfs.vfat` + `mcopy`: `start4.elf`, `fixup4.dat`, `bootcode.bin`, `kernel8.img`, `initrd.img`, `bcm2712-rpi-5-b.dtb`, `config.txt`, `cmdline.txt`) + ext4 `aura-root` |
+| 03 | `stages/03-image.sh` | qemu: ext4-образ (`mkfs.ext4 -d`) + таблица разделов через `sfdisk` и `dd`; rpi5: FAT32-раздел `AURA-BOOT` 128 МиБ (`mkfs.vfat` + `mcopy`: `start4.elf`, `fixup4.dat`, `bootcode.bin`, `kernel8.img`, `initrd.img`, `bcm2712-rpi-5-b.dtb`, `config.txt`, `cmdline.txt`) + ext4 `aura-root` |
 
 Loop-монтирование не нужно. Требуется `e2fsprogs` ≥ 1.47 (`mkfs.ext4 -d`).
 
@@ -157,9 +177,9 @@ docs/screenshots/        скриншоты оболочки (JPEG)
 | `stages/03-image.sh` | прогон на макетном корне: sfdisk, FAT32 (mtools), ext4 (`mkfs.ext4 -d`), dd | да |
 | Генератор обоев | `python3 make_wallpaper.py out.png` | да |
 | Пакеты и файлы (trixie: labwc, gtk4-layer-shell, raspi-firmware, bcm2712-rpi-5-b.dtb) | проверено по репозиториям пакетов | да |
-| Полная сборка образа (`./build.sh all`) на чистой Debian-системе | GitHub Actions, ubuntu-latest | см. таблицу ниже |
-| Запуск готового образа в QEMU и на Raspberry Pi 5 | не запускалось | нет |
+| Полная сборка образов (`sudo bash ./build.sh all`) с нуля | GitHub Actions, ubuntu-24.04 + qemu-user-static: debootstrap, стадии 00–02 (rootfs 1.2 ГиБ), оба образа, релиз v0.1 и артефакт | да |
+| Запуск готового образа в QEMU и на Raspberry Pi 5 | не запускалось (в CI нет KVM и платы) | нет |
 
 ## Лицензия
 
-GPL-3.0 (см. `LICENSE`, если есть) или MIT на усмотрение автора — уточните; в репозитории лицензия пока не добавлена.
+Лицензия пока не добавлена — выберите GPL-3.0 или MIT и добавьте файл `LICENSE`.

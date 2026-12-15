@@ -1,0 +1,110 @@
+"""Read installed applications from XDG desktop entries and start them."""
+
+from __future__ import annotations
+
+import os
+import shlex
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from .common import spawn
+
+# Field codes from the Desktop Entry specification that must not reach argv.
+_FIELD_CODES = {
+    "%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N",
+    "%i", "%c", "%k", "%v", "%m",
+}
+
+
+@dataclass
+class App:
+    desktop_id: str
+    name: str
+    comment: str
+    icon: str
+    argv: list[str]
+    categories: tuple[str, ...] = ()
+
+
+def _read_desktop_entry(path: Path) -> dict[str, str]:
+    """Parse the [Desktop Entry] group of a .desktop file."""
+    data: dict[str, str] = {}
+    in_entry = False
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return data
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            in_entry = line == "[Desktop Entry]"
+            continue
+        if not in_entry or not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        data.setdefault(key.strip(), value.strip())
+    return data
+
+
+def _parse_exec(exec_line: str, terminal: bool) -> list[str]:
+    try:
+        tokens = shlex.split(exec_line)
+    except ValueError:
+        tokens = exec_line.split()
+    argv = [token for token in tokens if token not in _FIELD_CODES]
+    if terminal and argv:
+        # foot runs a command directly: `foot <command> [args]`.
+        argv = ["foot"] + argv
+    return argv
+
+
+def _pick(data: dict[str, str], key: str) -> str:
+    """Prefer the Russian name when the desktop entry provides one."""
+    return data.get(f"{key}[ru]") or data.get(key, "")
+
+
+def load_apps() -> list[App]:
+    """Load visible applications, sorted by name. User entries shadow system ones."""
+    home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    system = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    dirs = [Path(home) / "applications"]
+    dirs += [Path(part) / "applications" for part in system.split(":") if part]
+
+    entries: dict[str, App] = {}
+    for directory in dirs:
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.glob("*.desktop")):
+            desktop_id = path.name
+            if desktop_id in entries:
+                continue
+            data = _read_desktop_entry(path)
+            if data.get("Type") != "Application":
+                continue
+            if data.get("NoDisplay", "").lower() == "true" or data.get("Hidden", "").lower() == "true":
+                continue
+            name = _pick(data, "Name")
+            exec_line = data.get("Exec", "")
+            if not name or not exec_line:
+                continue
+            try_exec = data.get("TryExec", "")
+            if try_exec and shutil.which(try_exec) is None:
+                continue
+            argv = _parse_exec(exec_line, data.get("Terminal", "").lower() == "true")
+            if not argv or shutil.which(argv[0]) is None:
+                continue
+            entries[desktop_id] = App(
+                desktop_id=desktop_id,
+                name=name,
+                comment=_pick(data, "Comment"),
+                icon=data.get("Icon", "application-x-executable"),
+                argv=argv,
+                categories=tuple(c for c in data.get("Categories", "").split(";") if c),
+            )
+
+    return sorted(entries.values(), key=lambda app: (app.name.casefold(), app.desktop_id))
+
+
+def launch(app: App) -> bool:
+    return spawn(app.argv)

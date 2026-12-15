@@ -1,0 +1,10 @@
+#!/bin/sh
+# Aura OS session autostart. labwc executes this script after it starts.
+
+# Wallpaper.
+if command -v swaybg >/dev/null 2>&1 && [ -f /usr/share/aura/wallpaper.png ]; then
+    swaybg -m fill -i /usr/share/aura/wallpaper.png &
+fi
+
+# The Aura panel. It starts the window-list bridge (aura-toplevel) itself.
+/usr/bin/aura-panel &

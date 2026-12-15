@@ -1,0 +1,6 @@
+#!/bin/sh
+# Aura OS session shutdown. labwc executes this script before it exits.
+
+# The panel and the window-list bridge exit on their own when the display goes
+# away; make sure no stray helper keeps running.
+pkill -x aura-toplevel 2>/dev/null || true

@@ -43,14 +43,35 @@ chmod 0644 "$ROOTFS/usr/lib/aura/aura.css" "$ROOTFS/usr/lib/aura/make_wallpaper.
 run_chroot 'python3 /usr/lib/aura/make_wallpaper.py /usr/share/aura/wallpaper.png'
 chmod 0644 "$ROOTFS/usr/share/aura/wallpaper.png"
 
+# gtk4-layer-shell must be loaded before libwayland-client (loaded by GTK4),
+# otherwise gtk_layer_init_for_window() fails and the panel/menu become plain
+# floating windows instead of Wayland layer surfaces. LD_PRELOAD does that.
 cat > "$ROOTFS/usr/bin/aura-panel" <<'EOF'
 #!/bin/sh
 # Aura panel launcher
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    for lib in /usr/lib/*/libgtk4-layer-shell.so.0 /usr/lib/libgtk4-layer-shell.so.0; do
+        if [ -e "$lib" ]; then
+            LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}"
+            export LD_PRELOAD
+            break
+        fi
+    done
+fi
 PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m aura.panel "$@"
 EOF
 cat > "$ROOTFS/usr/bin/aura-menu" <<'EOF'
 #!/bin/sh
 # Aura application menu launcher
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    for lib in /usr/lib/*/libgtk4-layer-shell.so.0 /usr/lib/libgtk4-layer-shell.so.0; do
+        if [ -e "$lib" ]; then
+            LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}"
+            export LD_PRELOAD
+            break
+        fi
+    done
+fi
 PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m aura.menu "$@"
 EOF
 install -m 0755 "$PROJECT_ROOT/shell/session/aura-session" "$ROOTFS/usr/bin/aura-session"

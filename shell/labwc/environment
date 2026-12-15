@@ -5,3 +5,4 @@ GDK_BACKEND=wayland,x11
 QT_QPA_PLATFORM=wayland;xcb
 XCURSOR_THEME=Adwaita
 XCURSOR_SIZE=24
+GTK_A11Y=none

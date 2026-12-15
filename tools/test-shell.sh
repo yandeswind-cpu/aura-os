@@ -15,6 +15,18 @@ ROOT="$PWD"
 MODE="${1:-panel}"
 export PYTHONPATH="$ROOT/shell${PYTHONPATH:+:$PYTHONPATH}"
 
+# On Wayland, gtk4-layer-shell must be loaded before libwayland-client (which GTK4
+# pulls in), otherwise gtk_layer_init_for_window() fails and the panel/menu open as
+# plain floating windows. The installed launchers do the same with LD_PRELOAD.
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    for lib in /usr/lib/*/libgtk4-layer-shell.so.0 /usr/lib/libgtk4-layer-shell.so.0; do
+        if [ -e "$lib" ]; then
+            export LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}"
+            break
+        fi
+    done
+fi
+
 if [ "$MODE" = "xvfb" ]; then
     if ! command -v xvfb-run >/dev/null 2>&1; then
         echo "aura: xvfb-run not found - install xvfb" >&2

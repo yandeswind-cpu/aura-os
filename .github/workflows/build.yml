@@ -59,6 +59,7 @@ jobs:
       - name: Prepare release files
         run: |
           set -euxo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build
           {
             cd build/out
             df -h .

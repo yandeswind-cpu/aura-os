@@ -49,7 +49,7 @@ VERSION="$AURA_OS_VERSION"
 ID=aura-os
 ID_LIKE=debian
 PRETTY_NAME="$AURA_OS_NAME $AURA_OS_VERSION"
-HOME_URL="https://example.invalid/aura-os"
+HOME_URL="https://github.com/yandeswind-cpu/aura-os"
 EOF
 
 # --- user --------------------------------------------------------------------
@@ -89,7 +89,7 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ] && [ "$(tty 2>/dev/nul
     exec /usr/bin/aura-session
 fi
 EOF
-chown "$AURA_USER:$AURA_USER" "$ROOTFS/home/$AURA_USER/.profile"
+run_chroot "chown '$AURA_USER:$AURA_USER' '/home/$AURA_USER/.profile'"
 
 # --- cleanup -----------------------------------------------------------------
 run_chroot 'apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb'

@@ -1,0 +1,226 @@
+/* Aura shell style: panel + application menu.
+   Palette: "aurora night" — deep blue surfaces, violet accent, mint secondary. */
+
+@define-color aura_bg #0d1220;
+@define-color aura_surface #151c30;
+@define-color aura_surface_hi #1e2842;
+@define-color aura_border rgba(255, 255, 255, 0.08);
+@define-color aura_text #eef1ff;
+@define-color aura_muted #9aa6c6;
+@define-color aura_accent #8b7cff;
+@define-color aura_accent2 #59d6c8;
+
+* {
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+}
+
+/* ------------------------------------------------------------------ panel */
+
+.aura-panel-window,
+.panel-root {
+  background-color: transparent;
+}
+
+.panel-root {
+  min-height: 40px;
+  padding: 0 8px;
+  background-color: rgba(13, 18, 32, 0.86);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.panel-root button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: @aura_text;
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: 9px;
+}
+
+.panel-root button:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.panel-root button:active {
+  background-color: rgba(139, 124, 255, 0.25);
+}
+
+.panel-menu-btn {
+  padding: 4px 12px;
+}
+
+.panel-brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.4px;
+  color: @aura_text;
+}
+
+.panel-tasks {
+  margin-left: 6px;
+}
+
+.task-btn {
+  padding: 4px 12px;
+  margin-right: 4px;
+}
+
+.task-btn.active {
+  background-color: rgba(139, 124, 255, 0.20);
+  border-bottom: 2px solid @aura_accent;
+}
+
+.panel-chip {
+  color: @aura_muted;
+  font-size: 13px;
+  padding: 0 8px;
+}
+
+.panel-clock {
+  color: @aura_text;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 10px;
+}
+
+.panel-icon-btn {
+  padding: 4px 8px;
+  min-width: 28px;
+}
+
+/* Power popover */
+popover.power-popover {
+  background-color: transparent;
+}
+
+popover.power-popover > contents {
+  background-color: @aura_surface;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+popover.power-popover button.power-item {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: @aura_text;
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+popover.power-popover button.power-item:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+popover.power-popover button.power-item.danger:hover {
+  background-color: rgba(255, 99, 99, 0.20);
+}
+
+/* ------------------------------------------------------------------- menu */
+
+.aura-menu-window {
+  background-color: transparent;
+}
+
+.menu-backdrop {
+  background-color: rgba(6, 9, 18, 0.74);
+}
+
+.menu-card {
+  background-color: rgba(21, 28, 48, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 24px;
+  padding: 22px 24px 16px 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.menu-search {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: @aura_text;
+  border-radius: 14px;
+  font-size: 17px;
+  padding: 0 14px;
+  min-height: 48px;
+  box-shadow: none;
+}
+
+.menu-search:focus-within {
+  border-color: rgba(139, 124, 255, 0.75);
+  box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.18);
+}
+
+.menu-search text > placeholder {
+  color: @aura_muted;
+}
+
+.app-grid {
+  padding: 4px;
+}
+
+.app-grid > flowboxchild {
+  background: none;
+  border-radius: 16px;
+  padding: 12px 8px;
+  border: 1px solid transparent;
+}
+
+.app-grid > flowboxchild:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.app-grid > flowboxchild:selected {
+  background-color: rgba(139, 124, 255, 0.16);
+  border-color: rgba(139, 124, 255, 0.55);
+}
+
+.app-name {
+  color: @aura_text;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.menu-empty {
+  color: @aura_muted;
+  font-size: 15px;
+}
+
+.menu-hint {
+  color: @aura_muted;
+  font-size: 12px;
+}
+
+.menu-card button.menu-power {
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: @aura_text;
+  border-radius: 11px;
+  padding: 7px 14px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  text-shadow: none;
+}
+
+.menu-card button.menu-power:hover {
+  background-color: rgba(139, 124, 255, 0.22);
+  border-color: rgba(139, 124, 255, 0.5);
+  color: #ffffff;
+}
+
+/* Scrollbar inside the menu grid */
+.app-grid scrollbar {
+  background: transparent;
+}
+
+.app-grid scrollbar slider {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  min-width: 6px;
+}

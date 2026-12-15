@@ -23,7 +23,12 @@ debootstrap \
     "$ROOTFS" \
     "$DEBIAN_MIRROR"
 
-install -m 0755 "$QEMU_USER" "$ROOTFS/usr/bin/qemu-aarch64-static"
+# Copy the qemu binary into the target only when it is statically linked
+# (qemu-user-static). With a dynamic qemu the registered binfmt handler runs
+# the interpreter on the host side, so no copy is needed.
+if ! ldd "$QEMU_USER" >/dev/null 2>&1; then
+    install -m 0755 "$QEMU_USER" "$ROOTFS/usr/bin/qemu-aarch64-static"
+fi
 chroot "$ROOTFS" /debootstrap/debootstrap --second-stage
 
 log "stage 00: base system installed"

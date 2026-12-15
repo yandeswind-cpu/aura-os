@@ -16,26 +16,34 @@ check_root() {
 
 find_qemu_user() {
     local candidate
-    for candidate in qemu-aarch64-static /usr/bin/qemu-aarch64-static /usr/libexec/qemu-binfmt/aarch64-binfmt-P qemu-aarch64 /usr/bin/qemu-aarch64; do
+    for candidate in qemu-aarch64-static /usr/bin/qemu-aarch64-static /usr/libexec/qemu-binfmt/aarch64-binfmt-P qemu-aarch64 /usr/bin/qemu-aarch64 /usr/lib/qemu/qemu-aarch64-static; do
         if command -v "$candidate" >/dev/null 2>&1; then
             command -v "$candidate"
             return 0
         fi
     done
+    candidate="$(find /usr -maxdepth 5 -type f \( -name 'qemu-aarch64-static' -o -name 'aarch64-binfmt-P' -o -name 'qemu-aarch64' \) 2>/dev/null | sort | head -n 1)"
+    if [ -n "$candidate" ]; then
+        printf '%s\n' "$candidate"
+        return 0
+    fi
     return 1
 }
 
+binfmt_has_aarch64() {
+    ls /proc/sys/fs/binfmt_misc/ 2>/dev/null | grep -qi aarch64
+}
+
 check_binfmt() {
-    local entry
-    for entry in /proc/sys/fs/binfmt_misc/qemu-aarch64 /proc/sys/fs/binfmt_misc/qemu-aarch64-static; do
-        [ -e "$entry" ] && return 0
-    done
+    if binfmt_has_aarch64; then
+        return 0
+    fi
     if command -v update-binfmts >/dev/null 2>&1; then
         update-binfmts --enable qemu-aarch64 >/dev/null 2>&1 || true
     fi
-    for entry in /proc/sys/fs/binfmt_misc/qemu-aarch64 /proc/sys/fs/binfmt_misc/qemu-aarch64-static; do
-        [ -e "$entry" ] && return 0
-    done
+    if binfmt_has_aarch64; then
+        return 0
+    fi
     die "arm64 binaries cannot run on this host. Install qemu-user-static and enable binfmt:
   sudo apt install qemu-user-static
   sudo update-binfmts --enable qemu-aarch64   (only if the first command did not register it)"

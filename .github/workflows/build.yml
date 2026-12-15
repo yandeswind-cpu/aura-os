@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
       - name: Checkout
@@ -41,10 +41,12 @@ jobs:
             set -x
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends \
-              debootstrap qemu-user-static dosfstools mtools fdisk util-linux e2fsprogs
+              debootstrap qemu-user-static dosfstools mtools fdisk util-linux e2fsprogs \
+            || sudo apt-get install -y --no-install-recommends \
+              debootstrap qemu-user-binfmt qemu-user dosfstools mtools fdisk util-linux e2fsprogs
             sudo update-binfmts --enable qemu-aarch64 || true
             ls -l /proc/sys/fs/binfmt_misc/
-            test -e /proc/sys/fs/binfmt_misc/qemu-aarch64
+            ls /proc/sys/fs/binfmt_misc/ | grep -qi aarch64
           } 2>&1 | tee install.log
           exit "${PIPESTATUS[0]}"
 
@@ -115,7 +117,6 @@ jobs:
             **Запуск в QEMU**
 
             ```bash
-            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
             curl -LO "$base/aura-os-qemu.img"            # или склейте части, как выше
             curl -LO "$base/aura-os-qemu-vmlinuz"
             curl -LO "$base/aura-os-qemu-initrd.img"

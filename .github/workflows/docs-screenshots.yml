@@ -1,0 +1,36 @@
+name: Commit screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      boot_url:
+        description: URL of qemu-boot.png
+        required: true
+      menu_url:
+        description: URL of qemu-menu.png
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  commit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots
+          curl -fsSL --retry 5 -o docs/screenshots/qemu-boot.png "${{ inputs.boot_url }}"
+          curl -fsSL --retry 5 -o docs/screenshots/qemu-menu.png "${{ inputs.menu_url }}"
+          file docs/screenshots/qemu-boot.png docs/screenshots/qemu-menu.png
+          ls -l docs/screenshots
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/qemu-boot.png docs/screenshots/qemu-menu.png
+          git commit -m "docs: add QEMU boot screenshots (panel, menu, window) from release v0.1 image"
+          git push

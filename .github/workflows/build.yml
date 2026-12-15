@@ -59,33 +59,28 @@ jobs:
       - name: Prepare release files
         run: |
           set -euxo pipefail
-          cd build/out
-          sha256sum aura-os-*.img | tee SHA256SUMS
-          rm -rf release && mkdir -p release
-          for img in aura-os-*.img; do
-            size=$(stat -c%s "$img")
-            if [ "$size" -gt $((1900 * 1024 * 1024)) ]; then
-              echo "$img is larger than 1900 MiB: splitting"
-              split -b 1900M -d -a 2 "$img" "release/$img.part"
-            else
-              cp "$img" release/
-            fi
-          done
-          cp SHA256SUMS release/
-          cp qemu/vmlinuz release/aura-os-qemu-vmlinuz
-          cp qemu/initrd.img release/aura-os-qemu-initrd.img
-          cp "$GITHUB_WORKSPACE/README.md" release/README.md
-          cd release && ls -la && sha256sum *
-
-      - name: Upload artifacts (backup copy)
-        uses: actions/upload-artifact@v4
-        with:
-          name: aura-os-v0.1
-          path: |
-            build/out/release/*
-            build.log
-          retention-days: 30
-          if-no-files-found: error
+          {
+            cd build/out
+            df -h .
+            ls -la
+            sha256sum aura-os-*.img | tee SHA256SUMS
+            rm -rf release && mkdir -p release
+            for img in aura-os-*.img; do
+              size=$(stat -c%s "$img")
+              if [ "$size" -gt $((1900 * 1024 * 1024)) ]; then
+                echo "$img is larger than 1900 MiB: splitting"
+                split -b 1900M -d -a 2 "$img" "release/$img.part"
+              else
+                cp "$img" release/
+              fi
+            done
+            cp SHA256SUMS release/
+            cp qemu/vmlinuz release/aura-os-qemu-vmlinuz
+            cp qemu/initrd.img release/aura-os-qemu-initrd.img
+            cp "$GITHUB_WORKSPACE/README.md" release/README.md
+            cd release && ls -la && df -h . && sha256sum *
+          } 2>&1 | tee prepare.log
+          exit "${PIPESTATUS[0]}"
 
       - name: Publish GitHub Release v0.1
         if: github.ref == 'refs/heads/main' && success()
@@ -135,6 +130,18 @@ jobs:
           overwrite_files: true
           fail_on_unmatched_files: true
 
+      - name: Upload artifacts (backup copy)
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: aura-os-v0.1
+          path: |
+            build/out/release/*
+            build.log
+          retention-days: 30
+          if-no-files-found: warn
+
       - name: Save failure log to branch ci-logs
         if: failure()
         run: |
@@ -146,6 +153,8 @@ jobs:
             tail -c 60000 install.log 2>/dev/null || echo "install.log is missing"
             echo "--- build.log (tail) ---"
             tail -c 150000 build.log 2>/dev/null || echo "build.log is missing"
+            echo "--- prepare.log (tail) ---"
+            tail -c 20000 prepare.log 2>/dev/null || echo "prepare.log is missing"
           } > ci-failure.log
           git checkout --orphan ci-logs
           git add -f ci-failure.log

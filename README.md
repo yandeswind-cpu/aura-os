@@ -51,9 +51,30 @@ tools/run-qemu.sh
 
 Нужны `qemu-system-arm` (`sudo apt install qemu-system-arm`) и файл `tools/run-qemu.sh` из этого репозитория. Также есть запасной вариант: вкладка **Actions** → запуск «Build Aura OS images» → артефакт `aura-os-v0.1` (хранится 30 дней).
 
+### Запуск на Android (Limbo ARM / Limbo x86)
+
+Те же три файла (`aura-os-qemu.img`, `aura-os-qemu-vmlinuz`, `aura-os-qemu-initrd.img`) запускаются в приложении Limbo ARM (эмулятор QEMU для Android):
+
+1. Скопируйте файлы на телефон в одну папку. Скачанные части склеивать лучше на ПК (`cat ... > aura-os-qemu.img`), на телефоне — любым архиватором или `cat` в Termux; отдельно ядро и initrd уже целые.
+2. В Limbo ARM → **New VM**:
+   - Machine: **virt**; CPU: **cortex-a72**; ядра: 2; RAM: **2048 МБ**;
+   - Graphics / GPU: **virtio** (программный рендеринг включён — на `dummy-virt` оболочка сама ставит `WLR_RENDERER=pixman`);
+   - Kernel: `aura-os-qemu-vmlinuz`; Initrd: `aura-os-qemu-initrd.img`;
+   - Command line (Append): `root=LABEL=aura-root rw rootwait console=ttyAMA0 loglevel=3`;
+   - Disk: `aura-os-qemu.img` (raw, virtio-blk); сеть можно отключить; звук не нужен.
+3. Запустите VM и подождите 3–10 минут (на телефоне без KVM медленно). Появится рабочий стол Aura: панель сверху, обои; меню открывается кнопкой «Aura» или `Super`.
+
+## Проверка в QEMU (сделано)
+
+![Рабочий стол Aura в QEMU](docs/screenshots/qemu-boot.png)
+
+![Меню Aura в QEMU](docs/screenshots/qemu-menu.png)
+
+Образ v0.1 скачан из релиза (части склеены, sha256 сошёлся), запущен в облачной среде без KVM: `qemu-system-aarch64` (TCG) 8.2, `-machine virt -cpu cortex-a72 -smp 2 -m 2048`, ядро `aura-os-qemu-vmlinuz`, initrd `aura-os-qemu-initrd.img`, диск `aura-os-qemu.img` как virtio-blk, `virtio-gpu-pci`, `-net none`. Загрузка до рабочего стола — около 3 минут. Проверено: панель сверху во всю ширину, меню приложений (поиск, сетка, запуск `foot`), окно терминала в теме Aura и кнопка окна в панели (список окон через `aura-toplevel`), переключение окна по `Super`.
+
 ## Файлы релиза v0.1
 
-Сборка от 2026-12-15, workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/49506311541
+Сборка от 2026-12-15 (с исправлением layer-shell в оболочке), workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/49524385417
 
 | Файл | Размер | Что это |
 |---|---|---|
@@ -66,8 +87,8 @@ tools/run-qemu.sh
 Контрольные суммы целых (склеенных) образов:
 
 ```
-f9c4118468950caccb9a65f4909fa95a3373192d144ead3a56542a532ade2bdb  aura-os-qemu.img
-cedcba149d677ba8f43c31e76ea129283d0b017164e5203cb32c17e07f6c480b  aura-os-rpi5.img
+42c100626e6bb1c59f8b065ab894e917912e523551532b7e441be942f4f4bc3c  aura-os-qemu.img
+2cc309a7c71fae236a60bd54f3781a6fb5238e3bd3a43e45219cbef9f9c54d21  aura-os-rpi5.img
 ```
 
 Запасной вариант: артефакт `aura-os-v0.1` во вкладке Actions (1073 МиБ, хранится до 2027-01-14).
@@ -104,7 +125,7 @@ cedcba149d677ba8f43c31e76ea129283d0b017164e5203cb32c17e07f6c480b  aura-os-rpi5.i
 
 ![Поиск в меню](docs/screenshots/menu-search.jpg)
 
-Скриншоты сделаны из реальной оболочки, запущенной в Xvfb (без layer-shell — окна на весь экран).
+Скриншоты из QEMU (`qemu-boot.png`, `qemu-menu.png`) сняты с настоящей загрузки образа под labwc (Wayland layer-shell, 1280×800, TCG). Остальные три (`panel.jpg`, `menu.jpg`, `menu-search.jpg`) сделаны из оболочки, запущенной вручную в Xvfb (без layer-shell — окна на весь экран).
 
 ## Сборка самому
 
@@ -163,7 +184,7 @@ shell/labwc/             конфиг сессии: rc.xml, autostart, shutdown,
 shell/session/           aura-session (запуск labwc)
 shell/theme/Aura/labwc/  тема Aura: themerc + SVG кнопок окна
 shell/wallpaper/         make_wallpaper.py — генератор обоев (Pillow)
-docs/screenshots/        скриншоты оболочки (JPEG)
+docs/screenshots/        скриншоты оболочки и рабочего стола из QEMU (PNG/JPEG)
 .github/workflows/       сборка образов в GitHub Actions
 ```
 
@@ -178,7 +199,8 @@ docs/screenshots/        скриншоты оболочки (JPEG)
 | Генератор обоев | `python3 make_wallpaper.py out.png` | да |
 | Пакеты и файлы (trixie: labwc, gtk4-layer-shell, raspi-firmware, bcm2712-rpi-5-b.dtb) | проверено по репозиториям пакетов | да |
 | Полная сборка образов (`sudo bash ./build.sh all`) с нуля | GitHub Actions, ubuntu-24.04 + qemu-user-static: debootstrap, стадии 00–02 (rootfs 1.2 ГиБ), оба образа, релиз v0.1 и артефакт | да |
-| Запуск готового образа в QEMU и на Raspberry Pi 5 | не запускалось (в CI нет KVM и платы) | нет |
+| Запуск готового образа в QEMU (TCG, без KVM) | образ v0.1 из релиза: части склеены, sha256 сошёлся; `-machine virt -cpu cortex-a72 -m 2048`, virtio-gpu, без сети; загрузка ~3 мин до сессии Aura; панель, меню (поиск + запуск `foot`), окно в теме Aura, кнопка окна в панели (`aura-toplevel`), `Super` открывает меню; скриншоты `docs/screenshots/qemu-boot.png`, `qemu-menu.png` | да (v0.1: панель/меню не вставали на layer-shell — исправлено `LD_PRELOAD` в `aura-panel`/`aura-menu` в `stages/02-gui.sh`, пересобрано) |
+| Запуск готового образа на Raspberry Pi 5 | не запускалось (нет платы) | нет |
 
 ## Лицензия
 

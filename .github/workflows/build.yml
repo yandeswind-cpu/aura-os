@@ -88,7 +88,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2
-          name: Aura OS 0.2 — настройки: звук, яркость, Wi-Fi, язык
+          name: "Aura OS 0.2 — настройки: звук, яркость, Wi-Fi, язык"
           body: |
             Образы Aura OS 0.2, собранные автоматически в GitHub Actions.
 

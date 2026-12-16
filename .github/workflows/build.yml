@@ -83,14 +83,20 @@ jobs:
           } 2>&1 | tee prepare.log
           exit "${PIPESTATUS[0]}"
 
-      - name: Publish GitHub Release v0.1
+      - name: Publish GitHub Release v0.2
         if: github.ref == 'refs/heads/main' && success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1
-          name: Aura OS 0.1 — образы для QEMU и Raspberry Pi 5
+          tag_name: v0.2
+          name: Aura OS 0.2 — настройки: звук, яркость, Wi-Fi, язык
           body: |
-            Образы Aura OS 0.1, собранные автоматически в GitHub Actions.
+            Образы Aura OS 0.2, собранные автоматически в GitHub Actions.
+
+            **Новое в 0.2**
+
+            - приложение «Настройки» (`aura-settings`): звук (громкость, выключение звука), яркость экрана, Wi-Fi (список сетей и подключение), язык оболочки Aura и локаль системы (русский, английский, немецкий, французский);
+            - «Настройки» есть в меню приложений, на кнопке часов и на кнопке с шестерёнкой в панели, а также по `Super+I`;
+            - подписи панели и меню переводятся на выбранный язык сразу.
 
             **Файлы**
 
@@ -103,7 +109,7 @@ jobs:
             **Если образ разбит на части (больше 1.9 ГБ)**
 
             ```bash
-            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
+            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.2
             curl -LO "$base/SHA256SUMS"
             curl -LO "$base/aura-os-rpi5.img.part00"
             curl -LO "$base/aura-os-rpi5.img.part01"   # и так далее, все части
@@ -136,7 +142,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: aura-os-v0.1
+          name: aura-os-v0.2
           path: |
             build/out/release/*
             build.log

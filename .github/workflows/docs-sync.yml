@@ -1,7 +1,7 @@
 name: Docs sync
 
 # Temporary helper: downloads a tar.gz archive of repository files and
-# commits them with a message. Deleted after use.
+# commits them to the sync-work branch. Deleted after use.
 
 on:
   workflow_dispatch:
@@ -26,7 +26,6 @@ jobs:
       - name: Apply
         env:
           ARCHIVE_URL: ${{ inputs.archive_url }}
-          MESSAGE: ${{ inputs.message }}
         run: |
           set -euo pipefail
           curl -fsSL "$ARCHIVE_URL" -o /tmp/aura-sync.tar.gz
@@ -45,4 +44,4 @@ jobs:
           git add -A
           git diff --cached --quiet && { echo "no changes"; exit 0; }
           git commit -m "$MESSAGE"
-          git push origin HEAD:main
+          git push --force origin HEAD:refs/heads/sync-work

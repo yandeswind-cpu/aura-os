@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Настройки
+Name[en]=Settings
+Name[de]=Einstellungen
+Name[fr]=Paramètres
+Comment=Звук, яркость, Wi-Fi и язык системы Aura
+Comment[en]=Sound, brightness, Wi-Fi and language of Aura OS
+Comment[de]=Ton, Helligkeit, Wi-Fi und Sprache von Aura OS
+Comment[fr]=Son, luminosité, Wi-Fi et langue d'Aura OS
+Icon=preferences-system
+Exec=aura-settings
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=settings;sound;brightness;wifi;language;настройки;звук;яркость;сеть;язык;

@@ -7,3 +7,5 @@ device_tree=bcm2712-rpi-5-b.dtb
 cmdline=cmdline.txt
 disable_overscan=1
 enable_uart=1
+# Onboard audio (headphone jack / HDMI) for Settings → Sound.
+dtparam=audio=on

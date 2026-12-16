@@ -1,12 +1,12 @@
 """Aura panel: the top bar of the Aura desktop.
 
 Left: Aura menu button and the list of open windows.
-Right: network state, battery (if present), clock and power menu.
+Right: network state, battery (if present), clock (opens Settings), a Settings
+button and the power menu.
 """
 
 from __future__ import annotations
 
-import math
 import os
 import shlex
 import shutil
@@ -23,8 +23,10 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from . import i18n  # noqa: E402
 from .common import (  # noqa: E402
     configure_icon_theme,
+    draw_logo,
     layer_setup,
     load_css,
     monitor_size,
@@ -34,15 +36,12 @@ from .common import (  # noqa: E402
 
 PANEL_HEIGHT = 40
 
-WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "вс")
-MONTHS = ("янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")
+
+def clock_text(now: datetime, lang: str | None = None) -> str:
+    return i18n.clock_text(now, lang)
 
 
-def clock_text(now: datetime) -> str:
-    return f"{WEEKDAYS[now.weekday()]}, {now.day} {MONTHS[now.month - 1]}  {now:%H:%M}"
-
-
-def network_text() -> str:
+def network_text(lang: str | None = None) -> str:
     net = Path("/sys/class/net")
     if not net.is_dir():
         return ""
@@ -62,13 +61,13 @@ def network_text() -> str:
         elif (entry / "device").exists() or name.startswith(("eth", "en")):
             wired = True
     if wifi:
-        return "Wi-Fi"
+        return i18n.t("net_wifi", lang)
     if wired:
-        return "Сеть"
-    return "Нет сети"
+        return i18n.t("net_wired", lang)
+    return i18n.t("net_none", lang)
 
 
-def battery_text() -> str:
+def battery_text(lang: str | None = None) -> str:
     supply = Path("/sys/class/power_supply")
     if not supply.is_dir():
         return ""
@@ -83,26 +82,9 @@ def battery_text() -> str:
         except OSError:
             pass
         if status == "Charging":
-            return f"Батарея {capacity}% (зарядка)"
-        return f"Батарея {capacity}%"
+            return i18n.t("battery_charging", lang, capacity)
+        return i18n.t("battery", lang, capacity)
     return ""
-
-
-def draw_logo(_area: Gtk.DrawingArea, cr, width: int, height: int) -> None:
-    """Four-pointed Aura star logo."""
-    cx, cy = width / 2.0, height / 2.0
-    radius = min(width, height) / 2.0
-    points = []
-    for index in range(8):
-        angle = -math.pi / 2.0 + index * math.pi / 4.0
-        distance = radius if index % 2 == 0 else radius * 0.3
-        points.append((cx + distance * math.cos(angle), cy + distance * math.sin(angle)))
-    cr.set_source_rgba(0.545, 0.486, 1.0, 1.0)
-    cr.move_to(*points[0])
-    for point in points[1:]:
-        cr.line_to(*point)
-    cr.close_path()
-    cr.fill()
 
 
 class ToplevelWatcher:
@@ -167,6 +149,9 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.set_decorated(False)
         self.add_css_class("aura-panel-window")
         self._clock_source = 0
+        self._lang = i18n.current_lang()
+        self._settings_mtime = i18n.settings_mtime()
+        self._power_items: list[tuple[Gtk.Button, str]] = []
 
         self._build()
 
@@ -189,6 +174,9 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.connect("unmap", lambda *_: self._stop_timers())
 
     # ------------------------------------------------------------------ build
+    def _t(self, key: str, *args) -> str:
+        return i18n.t(key, self._lang, *args)
+
     def _build(self) -> None:
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         root.add_css_class("panel-root")
@@ -198,7 +186,7 @@ class PanelWindow(Gtk.ApplicationWindow):
         # Menu button: logo + wordmark.
         menu_button = Gtk.Button()
         menu_button.add_css_class("panel-menu-btn")
-        menu_button.set_tooltip_text("Меню приложений (Super или Super+Space)")
+        menu_button.set_tooltip_text(self._t("app_menu_tooltip"))
         menu_content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
         logo = Gtk.DrawingArea()
         logo.set_content_width(18)
@@ -231,33 +219,62 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.battery_label.set_visible(False)
         root.append(self.battery_label)
 
-        self.clock_label = Gtk.Label(label=clock_text(datetime.now()))
+        # Clock: a button that opens Settings.
+        clock_button = Gtk.Button()
+        clock_button.add_css_class("panel-clock-btn")
+        clock_button.set_tooltip_text(self._t("panel_settings_tooltip"))
+        self.clock_label = Gtk.Label(label=clock_text(datetime.now(), self._lang))
         self.clock_label.add_css_class("panel-clock")
-        root.append(self.clock_label)
+        clock_button.set_child(self.clock_label)
+        clock_button.connect("clicked", lambda *_: self._open_settings())
+        root.append(clock_button)
+        self._clock_button = clock_button
+
+        # Settings button.
+        settings_button = Gtk.Button()
+        settings_button.add_css_class("panel-icon-btn")
+        settings_button.set_tooltip_text(self._t("panel_settings_tooltip"))
+        settings_button.set_icon_name("preferences-system-symbolic")
+        settings_button.connect("clicked", lambda *_: self._open_settings())
+        root.append(settings_button)
+        self._settings_button = settings_button
 
         # Power menu.
         power_button = Gtk.MenuButton()
         power_button.add_css_class("panel-icon-btn")
-        power_button.set_tooltip_text("Питание")
+        power_button.set_tooltip_text(self._t("panel_power_tooltip"))
         power_button.set_icon_name("system-shutdown-symbolic")
         power_button.set_popover(self._build_power_popover())
         root.append(power_button)
+        self._power_button = power_button
 
     def _build_power_popover(self) -> Gtk.Popover:
         popover = Gtk.Popover()
         popover.add_css_class("power-popover")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        for text, action, css in (
-            ("Выключить", "poweroff", "danger"),
-            ("Перезагрузить", "reboot", "danger"),
+        self._power_items = []
+        for key, action, css in (
+            ("power_off", "poweroff", "danger"),
+            ("power_reboot", "reboot", "danger"),
         ):
-            button = Gtk.Button(label=text)
+            button = Gtk.Button(label=self._t(key))
             button.add_css_class("power-item")
             button.add_css_class(css)
             button.connect("clicked", self._on_power_clicked, action, popover)
             box.append(button)
+            self._power_items.append((button, key))
         popover.set_child(box)
         return popover
+
+    def _retranslate(self) -> None:
+        self._menu_button.set_tooltip_text(self._t("app_menu_tooltip"))
+        self._clock_button.set_tooltip_text(self._t("panel_settings_tooltip"))
+        self._settings_button.set_tooltip_text(self._t("panel_settings_tooltip"))
+        self._power_button.set_tooltip_text(self._t("panel_power_tooltip"))
+        for button, key in self._power_items:
+            button.set_label(self._t(key))
+        self.clock_label.set_label(clock_text(datetime.now(), self._lang))
+        self._refresh_status()
 
     # ----------------------------------------------------------------- timers
     def _start_timers(self) -> None:
@@ -273,7 +290,12 @@ class PanelWindow(Gtk.ApplicationWindow):
             self._clock_source = 0
 
     def _tick(self) -> bool:
-        self.clock_label.set_label(clock_text(datetime.now()))
+        mtime = i18n.settings_mtime()
+        if mtime != self._settings_mtime:
+            self._settings_mtime = mtime
+            self._lang = i18n.current_lang()
+            self._retranslate()
+        self.clock_label.set_label(clock_text(datetime.now(), self._lang))
         return True
 
     def _status_tick(self) -> bool:
@@ -281,8 +303,8 @@ class PanelWindow(Gtk.ApplicationWindow):
         return True
 
     def _refresh_status(self) -> None:
-        self.net_label.set_label(network_text())
-        battery = battery_text()
+        self.net_label.set_label(network_text(self._lang))
+        battery = battery_text(self._lang)
         self.battery_label.set_label(battery)
         self.battery_label.set_visible(bool(battery))
 
@@ -295,8 +317,19 @@ class PanelWindow(Gtk.ApplicationWindow):
             return ["/usr/bin/aura-menu"]
         return [sys.executable, "-m", "aura.menu"]
 
+    def _settings_argv(self) -> list[str]:
+        override = os.environ.get("AURA_SETTINGS_CMD")
+        if override:
+            return shlex.split(override)
+        if Path("/usr/bin/aura-settings").exists():
+            return ["/usr/bin/aura-settings"]
+        return [sys.executable, "-m", "aura.settings"]
+
     def _on_menu_clicked(self, _button: Gtk.Button) -> None:
         spawn(self._menu_argv())
+
+    def _open_settings(self) -> None:
+        spawn(self._settings_argv())
 
     def _on_power_clicked(self, _button: Gtk.Button, action: str, popover: Gtk.Popover) -> None:
         popover.popdown()
@@ -315,7 +348,7 @@ class PanelWindow(Gtk.ApplicationWindow):
                 break
             self.tasks.remove(child)
         for window in windows:
-            title = window["title"] or window["app_id"] or "Окно"
+            title = window["title"] or window["app_id"] or self._t("task_window")
             button = Gtk.Button()
             button.add_css_class("task-btn")
             if window["active"]:
@@ -324,7 +357,7 @@ class PanelWindow(Gtk.ApplicationWindow):
             label.set_ellipsize(Pango.EllipsizeMode.END)
             label.set_max_width_chars(24)
             button.set_child(label)
-            button.set_tooltip_text(f"{title}\nСредняя кнопка — закрыть окно")
+            button.set_tooltip_text(f"{title}\n{self._t('task_close_hint')}")
             button.connect("clicked", self._on_task_clicked, window["id"])
             gesture = Gtk.GestureClick()
             gesture.set_button(Gdk.BUTTON_MIDDLE)

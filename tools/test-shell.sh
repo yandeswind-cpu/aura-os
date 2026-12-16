@@ -5,8 +5,9 @@
 #        libgtk4-layer-shell0 gir1.2-gtk4layershell-1.0 adwaita-icon-theme \
 #        fonts-inter fonts-dejavu-core
 #
-#   tools/test-shell.sh panel   start the panel (layer-shell on Wayland, a window on X11)
-#   tools/test-shell.sh menu    open the application menu window
+#   tools/test-shell.sh panel    start the panel (layer-shell on Wayland, a window on X11)
+#   tools/test-shell.sh menu     open the application menu window
+#   tools/test-shell.sh settings open the Aura Settings window
 #   tools/test-shell.sh xvfb    start both under Xvfb, save out/shell-xvfb.png and quit
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -64,7 +65,8 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
 fi
 
 case "$MODE" in
-    panel) exec python3 -m aura.panel ;;
-    menu)  exec python3 -m aura.menu ;;
-    *)     echo "usage: tools/test-shell.sh [panel|menu|xvfb]" >&2; exit 2 ;;
+    panel)    exec python3 -m aura.panel ;;
+    menu)     exec python3 -m aura.menu ;;
+    settings) exec python3 -m aura.settings ;;
+    *)        echo "usage: tools/test-shell.sh [panel|menu|settings|xvfb]" >&2; exit 2 ;;
 esac

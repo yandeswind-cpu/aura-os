@@ -18,6 +18,7 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from . import i18n  # noqa: E402
 from .apps import App, launch, load_apps  # noqa: E402
 from .common import (  # noqa: E402
     configure_icon_theme,
@@ -54,6 +55,7 @@ class MenuWindow(Gtk.ApplicationWindow):
         self.set_title("Aura")
         self.set_decorated(False)
         self.add_css_class("aura-menu-window")
+        self._lang = i18n.current_lang()
         self.tiles: list[tuple[Gtk.FlowBoxChild, App]] = []
 
         self._build()
@@ -86,7 +88,7 @@ class MenuWindow(Gtk.ApplicationWindow):
 
         self.search = Gtk.SearchEntry()
         self.search.add_css_class("menu-search")
-        self.search.set_placeholder_text("Поиск приложений…")
+        self.search.set_placeholder_text(i18n.t("menu_search_placeholder", self._lang))
         self.search.set_size_request(-1, 50)
         self.search.connect("search-changed", self._on_search_changed)
         card.append(self.search)
@@ -111,7 +113,7 @@ class MenuWindow(Gtk.ApplicationWindow):
         self.scroller.set_vexpand(True)
         self.scroller.set_child(self.flow)
 
-        self.empty = Gtk.Label(label="Ничего не найдено")
+        self.empty = Gtk.Label(label=i18n.t("menu_empty", self._lang))
         self.empty.add_css_class("menu-empty")
         self.empty.set_halign(Gtk.Align.CENTER)
         self.empty.set_valign(Gtk.Align.CENTER)
@@ -124,13 +126,13 @@ class MenuWindow(Gtk.ApplicationWindow):
         card.append(overlay)
 
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        hint = Gtk.Label(label="↑↓←→ — выбор · Enter — открыть · Esc — закрыть")
+        hint = Gtk.Label(label=i18n.t("menu_hint", self._lang))
         hint.add_css_class("menu-hint")
         hint.set_hexpand(True)
         hint.set_halign(Gtk.Align.START)
         footer.append(hint)
-        for text, action in (("Выключить", "poweroff"), ("Перезагрузить", "reboot")):
-            button = Gtk.Button(label=text)
+        for key, action in (("power_off", "poweroff"), ("power_reboot", "reboot")):
+            button = Gtk.Button(label=i18n.t(key, self._lang))
             button.add_css_class("menu-power")
             button.connect("clicked", self._on_power_clicked, action)
             footer.append(button)

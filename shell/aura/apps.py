@@ -8,6 +8,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import i18n
 from .common import spawn
 
 # Field codes from the Desktop Entry specification that must not reach argv.
@@ -60,8 +61,9 @@ def _parse_exec(exec_line: str, terminal: bool) -> list[str]:
 
 
 def _pick(data: dict[str, str], key: str) -> str:
-    """Prefer the Russian name when the desktop entry provides one."""
-    return data.get(f"{key}[ru]") or data.get(key, "")
+    """Use the name in the Aura shell language, falling back to the default one."""
+    lang = i18n.current_lang()
+    return data.get(f"{key}[{lang}]" ) or data.get(key, "") or data.get(f"{key}[ru]", "")
 
 
 def load_apps() -> list[App]:

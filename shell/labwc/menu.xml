@@ -13,6 +13,9 @@
     <item label="Файлы">
       <action name="Execute" command="pcmanfm" />
     </item>
+    <item label="Настройки">
+      <action name="Execute" command="aura-settings" />
+    </item>
     <separator />
     <item label="Перечитать настройки">
       <action name="Reconfigure" />

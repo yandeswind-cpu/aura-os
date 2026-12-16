@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import sys
@@ -31,6 +32,23 @@ def configure_icon_theme() -> None:
     settings = Gtk.Settings.get_default()
     if settings is not None:
         settings.set_property("gtk-icon-theme-name", "Adwaita")
+
+
+def draw_logo(_area: Gtk.DrawingArea, cr, width: int, height: int) -> None:
+    """Four-pointed Aura star logo."""
+    cx, cy = width / 2.0, height / 2.0
+    radius = min(width, height) / 2.0
+    points = []
+    for index in range(8):
+        angle = -math.pi / 2.0 + index * math.pi / 4.0
+        distance = radius if index % 2 == 0 else radius * 0.3
+        points.append((cx + distance * math.cos(angle), cy + distance * math.sin(angle)))
+    cr.set_source_rgba(0.545, 0.486, 1.0, 1.0)
+    cr.move_to(*points[0])
+    for point in points[1:]:
+        cr.line_to(*point)
+    cr.close_path()
+    cr.fill()
 
 
 def spawn(argv: list[str]) -> bool:

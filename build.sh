@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Aura OS image builder.
 #
-#   sudo ./build.sh qemu            build build/out/aura-os-qemu.img (boots in QEMU)
-#   sudo ./build.sh rpi5            build build/out/aura-os-rpi5.img (Raspberry Pi 5)
+#   sudo ./build.sh qemu            build build/aura-os-qemu.img (boots in QEMU)
+#   sudo ./build.sh rpi5            build build/aura-os-rpi5.img (Raspberry Pi 5)
 #   sudo ./build.sh all             build both images
 #   sudo ./build.sh qemu --reuse-rootfs   reuse build/rootfs from an earlier run
 #
@@ -22,7 +22,7 @@ CONFIG_FILE="${AURA_CONFIG:-$PROJECT_ROOT/config/aura-os.conf}"
 AURA_USER="${AURA_USER:-aura}"
 AURA_PASSWORD="${AURA_PASSWORD:-aura}"
 AURA_OS_NAME="${AURA_OS_NAME:-Aura OS}"
-AURA_OS_VERSION="${AURA_OS_VERSION:-0.1.0}"
+AURA_OS_VERSION="${AURA_OS_VERSION:-0.2.0}"
 AURA_HOSTNAME="${AURA_HOSTNAME:-aura-os}"
 AURA_TIMEZONE="${AURA_TIMEZONE:-Europe/Moscow}"
 DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
@@ -48,8 +48,8 @@ Usage:
   sudo ./build.sh <target> [options]
 
 Targets:
-  qemu     build build/out/aura-os-qemu.img; tools/run-qemu.sh boots it
-  rpi5     build build/out/aura-os-rpi5.img for Raspberry Pi 5
+  qemu     build build/aura-os-qemu.img; tools/run-qemu.sh boots it
+  rpi5     build build/aura-os-rpi5.img for Raspberry Pi 5
   all      build both images from one root filesystem
 
 Options:

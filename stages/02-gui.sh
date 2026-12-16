@@ -26,7 +26,7 @@ run_chroot 'apt-get update -q'
 run_chroot 'apt-get install -y --no-install-recommends \
     linux-image-arm64 \
     labwc swaybg foot mousepad pcmanfm xwayland wl-clipboard grim \
-    libgl1-mesa-dri adwaita-icon-theme fonts-inter fonts-dejavu-core \
+    libgl1-mesa-dri adwaita-icon-theme librsvg2-common fonts-inter fonts-dejavu-core \
     python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 libgtk4-layer-shell0 gir1.2-gtk4layershell-1.0 \
     firmware-brcm80211 raspi-firmware alsa-utils alsa-ucm-conf \
     gcc libc6-dev libwayland-dev libwayland-bin python3-pil'

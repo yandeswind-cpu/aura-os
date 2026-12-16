@@ -28,7 +28,7 @@ run_chroot 'apt-get update -q'
 run_chroot 'apt-get install -y --no-install-recommends \
     systemd-sysv dbus dbus-user-session \
     sudo network-manager wpasupplicant rfkill iproute2 iputils-ping \
-    curl ca-certificates tzdata e2fsprogs systemd-timesyncd'
+    curl ca-certificates tzdata e2fsprogs systemd-timesyncd locales'
 
 # --- identity ----------------------------------------------------------------
 printf '%s\n' "$AURA_HOSTNAME" > "$ROOTFS/etc/hostname"
@@ -41,7 +41,16 @@ EOF
 ln -sf "/usr/share/zoneinfo/$AURA_TIMEZONE" "$ROOTFS/etc/localtime"
 printf '%s\n' "$AURA_TIMEZONE" > "$ROOTFS/etc/timezone"
 
-printf 'LANG=C.UTF-8\n' > "$ROOTFS/etc/default/locale"
+# Locales offered in Settings → Language: Russian, English, German, French.
+cat > "$ROOTFS/etc/locale.gen" <<'EOF'
+en_US.UTF-8 UTF-8
+ru_RU.UTF-8 UTF-8
+de_DE.UTF-8 UTF-8
+fr_FR.UTF-8 UTF-8
+EOF
+run_chroot 'locale-gen'
+printf 'LANG=ru_RU.UTF-8\n' > "$ROOTFS/etc/default/locale"
+printf 'LANG=ru_RU.UTF-8\n' > "$ROOTFS/etc/locale.conf"
 
 cat > "$ROOTFS/etc/aura-os-release" <<EOF
 NAME="$AURA_OS_NAME"
@@ -49,7 +58,7 @@ VERSION="$AURA_OS_VERSION"
 ID=aura-os
 ID_LIKE=debian
 PRETTY_NAME="$AURA_OS_NAME $AURA_OS_VERSION"
-HOME_URL="https://github.com/yandeswind-cpu/aura-os"
+HOME_URL="https://example.invalid/aura-os"
 EOF
 
 # --- user --------------------------------------------------------------------
@@ -65,11 +74,14 @@ cat > "$ROOTFS/etc/sudoers.d/10-aura-user" <<EOF
 $AURA_USER ALL=(ALL:ALL) ALL
 EOF
 cat > "$ROOTFS/etc/sudoers.d/20-aura-power" <<EOF
-# Aura OS: power actions from the panel and the menu need no password prompt.
-$AURA_USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend
+# Aura OS: power actions, brightness, locale and Wi-Fi from the desktop need no password prompt.
+$AURA_USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/aura-set-brightness, /usr/bin/aura-set-locale, /usr/bin/nmcli
 EOF
 chmod 0440 "$ROOTFS/etc/sudoers.d/10-aura-user" "$ROOTFS/etc/sudoers.d/20-aura-power"
 run_chroot 'visudo -cf /etc/sudoers.d/10-aura-user >/dev/null && visudo -cf /etc/sudoers.d/20-aura-power >/dev/null'
+
+# --- NetworkManager (nmcli is used by Settings → Wi-Fi) ----------------------
+run_chroot 'systemctl enable NetworkManager.service'
 
 # --- console autologin into the Aura session ---------------------------------
 mkdir -p "$ROOTFS/etc/systemd/system/getty@tty1.service.d"

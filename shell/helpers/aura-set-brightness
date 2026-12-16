@@ -1,0 +1,36 @@
+#!/bin/sh
+# Aura OS: set the screen backlight (root helper, called via sudo -n from Settings).
+# Usage: aura-set-brightness <0-100>
+set -eu
+
+percent="${1:-}"
+case "$percent" in
+    ''|*[!0-9]*)
+        echo "usage: aura-set-brightness <0-100>" >&2
+        exit 2
+        ;;
+esac
+if [ "$percent" -gt 100 ]; then
+    echo "aura-set-brightness: value out of range: $percent" >&2
+    exit 2
+fi
+
+found=0
+for dev in /sys/class/backlight/*; do
+    [ -d "$dev" ] || continue
+    [ -r "$dev/max_brightness" ] && [ -w "$dev/brightness" ] || continue
+    max="$(cat "$dev/max_brightness")"
+    [ "$max" -gt 0 ] || continue
+    raw=$(( (percent * max + 50) / 100 ))
+    if [ "$percent" -gt 0 ] && [ "$raw" -lt 1 ]; then
+        raw=1
+    fi
+    printf '%s\n' "$raw" > "$dev/brightness" || exit 1
+    found=1
+done
+
+if [ "$found" -ne 1 ]; then
+    echo "aura-set-brightness: no backlight device" >&2
+    exit 1
+fi
+echo "brightness set to ${percent}%"

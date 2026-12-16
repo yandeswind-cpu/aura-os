@@ -1,0 +1,22 @@
+#!/bin/sh
+# Aura OS: set the system locale (root helper, called via sudo -n from Settings).
+# Usage: aura-set-locale <locale>   (ru_RU.UTF-8 | en_US.UTF-8 | de_DE.UTF-8 | fr_FR.UTF-8)
+set -eu
+
+locale="${1:-}"
+case "$locale" in
+    ru_RU.UTF-8|en_US.UTF-8|de_DE.UTF-8|fr_FR.UTF-8) ;;
+    *)
+        echo "aura-set-locale: unsupported locale: $locale" >&2
+        exit 2
+        ;;
+esac
+
+if ! locale -a 2>/dev/null | grep -qix "$locale"; then
+    echo "aura-set-locale: locale is not installed: $locale" >&2
+    exit 1
+fi
+
+printf 'LANG=%s\n' "$locale" > /etc/default/locale
+printf 'LANG=%s\n' "$locale" > /etc/locale.conf
+echo "locale set to $locale"

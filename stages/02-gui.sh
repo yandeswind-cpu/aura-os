@@ -28,7 +28,7 @@ run_chroot 'apt-get install -y --no-install-recommends \
     labwc swaybg foot mousepad pcmanfm xwayland wl-clipboard grim \
     libgl1-mesa-dri adwaita-icon-theme fonts-inter fonts-dejavu-core \
     python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 libgtk4-layer-shell0 gir1.2-gtk4layershell-1.0 \
-    firmware-brcm80211 raspi-firmware \
+    firmware-brcm80211 raspi-firmware alsa-utils alsa-ucm-conf \
     gcc libc6-dev libwayland-dev libwayland-bin python3-pil'
 
 # --- Aura shell sources ------------------------------------------------------
@@ -75,7 +75,18 @@ fi
 PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m aura.menu "$@"
 EOF
 install -m 0755 "$PROJECT_ROOT/shell/session/aura-session" "$ROOTFS/usr/bin/aura-session"
-chmod 0755 "$ROOTFS/usr/bin/aura-panel" "$ROOTFS/usr/bin/aura-menu"
+
+# Aura Settings (sound, brightness, Wi-Fi, language)
+cat > "$ROOTFS/usr/bin/aura-settings" <<'EOF'
+#!/bin/sh
+# Aura Settings launcher
+PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m aura.settings "$@"
+EOF
+install -d "$ROOTFS/usr/share/applications"
+install -m 0644 "$PROJECT_ROOT/shell/desktop/aura-settings.desktop" "$ROOTFS/usr/share/applications/aura-settings.desktop"
+install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-set-brightness" "$ROOTFS/usr/bin/aura-set-brightness"
+install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-set-locale" "$ROOTFS/usr/bin/aura-set-locale"
+chmod 0755 "$ROOTFS/usr/bin/aura-panel" "$ROOTFS/usr/bin/aura-menu" "$ROOTFS/usr/bin/aura-settings"
 
 # --- labwc configuration and Aura theme --------------------------------------
 install -d "$ROOTFS/etc/xdg/labwc" "$ROOTFS/usr/share/themes/Aura/labwc"

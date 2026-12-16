@@ -1,6 +1,6 @@
 # Aura OS
 
-Aura OS — это Debian (arm64, trixie) со своей оболочкой **Aura**: своя панель, своё меню приложений с поиском, своя тема и своя сессия на Wayland (labwc). Система собирается в образ диска одной командой. Есть два образа:
+Aura OS — это Debian (arm64, trixie) со своей оболочкой **Aura**: своя панель, своё меню приложений с поиском, своё приложение «Настройки» (звук, яркость, Wi-Fi, язык), своя тема и своя сессия на Wayland (labwc). Система собирается в образ диска одной командой. Есть два образа:
 
 - **`aura-os-rpi5.img`** — для Raspberry Pi 5 (SD-карта, загрузка через загрузочную FAT-часть с фирменными файлами Pi);
 - **`aura-os-qemu.img`** + ядро + initrd — для запуска в QEMU на обычном компьютере.
@@ -9,12 +9,12 @@ Aura OS — это Debian (arm64, trixie) со своей оболочкой **A
 
 ## Готовый образ (без своей Linux-машины)
 
-Образы собирает GitHub Actions на `ubuntu-24.04` (workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)) и выкладывает в релиз **[v0.1](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.1)**. Прямые ссылки на файлы не требуют входа в GitHub. GitHub не принимает в релиз файлы больше 2 ГБ, поэтому большие образы лежат частями по 1900 МиБ (`*.img.part00`, `*.img.part01`).
+Образы собирает GitHub Actions на `ubuntu-24.04` (workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)) и выкладывает в релиз **[v0.2](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.2)**. Прямые ссылки на файлы не требуют входа в GitHub. GitHub не принимает в релиз файлы больше 2 ГБ, поэтому большие образы лежат частями по 1900 МиБ (`*.img.part00`, `*.img.part01`).
 
 ### Скачать и склеить образ для Raspberry Pi 5
 
 ```bash
-base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
+base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.2
 curl -LO "$base/SHA256SUMS"
 curl -LO "$base/aura-os-rpi5.img.part00"
 curl -LO "$base/aura-os-rpi5.img.part01"
@@ -34,7 +34,7 @@ sudo dd if=aura-os-rpi5.img of=/dev/sdX bs=4M status=progress conv=fsync
 ### Запустить в QEMU
 
 ```bash
-base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.1
+base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.2
 curl -LO "$base/SHA256SUMS"
 curl -LO "$base/aura-os-qemu.img.part00"
 curl -LO "$base/aura-os-qemu.img.part01"
@@ -49,7 +49,7 @@ AURA_QEMU_INITRD=aura-os-qemu-initrd.img \
 tools/run-qemu.sh
 ```
 
-Нужны `qemu-system-arm` (`sudo apt install qemu-system-arm`) и файл `tools/run-qemu.sh` из этого репозитория. Также есть запасной вариант: вкладка **Actions** → запуск «Build Aura OS images» → артефакт `aura-os-v0.1` (хранится 30 дней).
+Нужны `qemu-system-arm` (`sudo apt install qemu-system-arm`) и файл `tools/run-qemu.sh` из этого репозитория. Также есть запасной вариант: вкладка **Actions** → запуск «Build Aura OS images» → артефакт `aura-os-v0.2` (хранится 30 дней).
 
 ### Запуск на Android (Limbo ARM / Limbo x86)
 
@@ -91,7 +91,7 @@ tools/run-qemu.sh
 2cc309a7c71fae236a60bd54f3781a6fb5238e3bd3a43e45219cbef9f9c54d21  aura-os-rpi5.img
 ```
 
-Запасной вариант: артефакт `aura-os-v0.1` во вкладке Actions (1073 МиБ, хранится до 2027-01-14).
+Запасной вариант: артефакт `aura-os-v0.2` во вкладке Actions (1073 МиБ, хранится до 2027-01-14).
 
 ## Что умеет оболочка Aura
 
@@ -109,15 +109,22 @@ tools/run-qemu.sh
 - кнопки «Выключить» и «Перезагрузить»;
 - повторный вызов (`aura-menu` или `Super`) закрывает открытое меню (Unix-сокет `\0aura-menu`).
 
+**Настройки** (`aura-settings`, окно в стиле Aura, пункт «Настройки» в меню приложений, кнопка на часах и кнопка с шестерёнкой в панели, клавиши `Super+I`):
+
+- **Звук** — ползунок громкости и выключатель звука через `wpctl` (PipeWire), `pactl` (PulseAudio) или `amixer` (ALSA) — что есть в системе; если звуковой карты нет, показывается сообщение;
+- **Яркость** — ползунок подсветки из `/sys/class/backlight` (запись через `sudo -n /usr/bin/aura-set-brightness`); если подсветки нет (QEMU, внешний монитор), показывается сообщение, что яркость недоступна;
+- **Wi-Fi** — список сетей и подключение через NetworkManager (`nmcli`), поле пароля для защищённых сетей, кнопка «Обновить»; если Wi-Fi-адаптера нет, показывается сообщение;
+- **Язык** — русский, английский, немецкий, французский: меняет подписи панели, меню и настроек сразу (файл `~/.config/aura/settings.json`) и локаль системы (`/etc/default/locale`, `/etc/locale.conf` через `sudo -n /usr/bin/aura-set-locale`); новая локаль для программ применяется после повторного входа.
+
 **Сессия и оформление**:
 
 - `aura-session` запускает labwc; автозапуск — `getty@tty1` с автологином и `~/.profile`, autostart labwc поднимает `swaybg` (обои) и `aura-panel`;
 - тема labwc `Aura` (`shell/theme/Aura/labwc`): тёмные сине-фиолетовые поверхности, фиолетовый акцент, подсветка кнопок, стрелки и кнопки окна — свои SVG;
 - обои «полярное сияние» рисует скрипт `shell/wallpaper/make_wallpaper.py` (Pillow) при сборке образа — в репозитории нет больших картинок;
-- горячие клавиши (labwc `rc.xml`): `Super` / `Super+Space` — меню, `Super+Enter` — терминал, `Super+Q` — закрыть окно, `Super+←/→` — прикрепить к краю, `Super+↑` — развернуть, `Alt+Tab` — следующее окно, `Print` — скриншот в `~/Pictures/aura`;
+- горячие клавиши (labwc `rc.xml`): `Super` / `Super+Space` — меню, `Super+I` — настройки, `Super+Enter` — терминал, `Super+Q` — закрыть окно, `Super+←/→` — прикрепить к краю, `Super+↑` — развернуть, `Alt+Tab` — следующее окно, `Print` — скриншот в `~/Pictures/aura`;
 - правый клик по рабочему столу — меню labwc с «Приложения Aura», терминалом, файлами, перезагрузкой и выключением.
 
-Приложения в образе: `foot` (терминал), `mousepad` (редактор), `pcmanfm` (файлы), `swaybg`, `grim` + `wl-clipboard` (скриншоты), `xwayland` (X11-приложения).
+Приложения в образе: `aura-settings` (настройки), `foot` (терминал), `mousepad` (редактор), `pcmanfm` (файлы), `swaybg`, `grim` + `wl-clipboard` (скриншоты), `xwayland` (X11-приложения).
 
 ![Панель Aura](docs/screenshots/panel.jpg)
 
@@ -178,7 +185,9 @@ stages/03-image.sh       образы диска (QEMU и Raspberry Pi 5)
 files/boot/rpi5/         config.txt и cmdline.txt для Pi 5
 tools/run-qemu.sh        запуск образа QEMU
 tools/test-shell.sh      запуск оболочки без образа
-shell/aura/              оболочка на Python + GTK4: panel.py, menu.py, apps.py, common.py, style.css
+shell/aura/              оболочка на Python + GTK4: panel.py, menu.py, settings.py, settings_core.py, i18n.py, apps.py, common.py, style.css
+shell/desktop/           aura-settings.desktop — пункт «Настройки» в меню приложений
+shell/helpers/           aura-set-brightness и aura-set-locale — root-помощники для настроек
 shell/aura-toplevel/     C-мост «список окон labwc → панель» (wayland-scanner + gcc)
 shell/labwc/             конфиг сессии: rc.xml, autostart, shutdown, environment, menu.xml
 shell/session/           aura-session (запуск labwc)

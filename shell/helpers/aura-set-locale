@@ -12,7 +12,8 @@ case "$locale" in
         ;;
 esac
 
-if ! locale -a 2>/dev/null | grep -qix "$locale"; then
+base="${locale%%.*}"
+if ! locale -a 2>/dev/null | grep -qiE "^(${locale}|${base}\.utf-?8)$"; then
     echo "aura-set-locale: locale is not installed: $locale" >&2
     exit 1
 fi

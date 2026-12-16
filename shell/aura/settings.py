@@ -441,7 +441,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroller.set_vexpand(True)
         scroller.set_min_content_height(280)
+        scroller.set_visible(False)
         scroller.set_child(self.wifi_list)
+        self.wifi_scroller = scroller
         card.append(scroller)
         return page
 
@@ -491,6 +493,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.wifi_msg.set_visible(False)
             self.wifi_status.set_label(scan.device)
 
+        self.wifi_scroller.set_visible(bool(scan.networks))
         for network in scan.networks:
             self.wifi_list.append(self._make_wifi_row(network))
         return False

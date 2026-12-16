@@ -52,17 +52,15 @@ jobs:
           } 2>&1 | tee /tmp/commit.log
           exit "${PIPESTATUS[0]}"
 
-      - name: Log failure
+      - name: Emit failure log
         if: failure()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          {
-            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo "--- apply.log ---"; tail -c 40000 /tmp/apply.log 2>/dev/null || echo missing
-            echo "--- commit.log ---"; tail -c 40000 /tmp/commit.log 2>/dev/null || echo missing
-          } > ci-failure.log
-          git checkout --orphan ci-sync-fail
-          git add -f ci-failure.log
-          git commit -m "ci: docs-sync failure log $GITHUB_RUN_ID"
-          git push --force origin HEAD:ci-logs-sync
+          python3 - <<'PY'
+          for name in ("apply.log", "commit.log"):
+              try:
+                  text = open("/tmp/" + name, encoding="utf-8", errors="replace").read()
+              except OSError:
+                  text = "missing"
+              text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+              print("::error title=%s::%s" % (name, text[-6000:]))
+          PY

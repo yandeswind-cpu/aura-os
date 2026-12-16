@@ -68,13 +68,21 @@ tools/run-qemu.sh
 
 ![Рабочий стол Aura в QEMU](docs/screenshots/qemu-boot.png)
 
-![Меню Aura в QEMU](docs/screenshots/qemu-menu.png)
+![Настройки: Звук](docs/screenshots/settings-sound.png)
 
-Образ v0.1 скачан из релиза (части склеены, sha256 сошёлся), запущен в облачной среде без KVM: `qemu-system-aarch64` (TCG) 8.2, `-machine virt -cpu cortex-a72 -smp 2 -m 2048`, ядро `aura-os-qemu-vmlinuz`, initrd `aura-os-qemu-initrd.img`, диск `aura-os-qemu.img` как virtio-blk, `virtio-gpu-pci`, `-net none`. Загрузка до рабочего стола — около 3 минут. Проверено: панель сверху во всю ширину, меню приложений (поиск, сетка, запуск `foot`), окно терминала в теме Aura и кнопка окна в панели (список окон через `aura-toplevel`), переключение окна по `Super`.
+![Настройки: Яркость](docs/screenshots/settings-brightness.png)
 
-## Файлы релиза v0.1
+![Настройки: Wi-Fi](docs/screenshots/settings-wifi.png)
 
-Сборка от 2026-12-15 (с исправлением layer-shell в оболочке), workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/49524385417
+![Настройки: Язык](docs/screenshots/settings-language.png)
+
+![Настройки: Язык переключён на английский](docs/screenshots/settings-language-en.png)
+
+Образ v0.2 скачан из релиза (части склеены, sha256 сошёлся), запущен в облачной среде без KVM: `qemu-system-aarch64` (TCG) 8.2, `-machine virt -cpu cortex-a72 -smp 2 -m 2048`, ядро `aura-os-qemu-vmlinuz`, initrd `aura-os-qemu-initrd.img`, диск `aura-os-qemu.img` как virtio-blk, `virtio-gpu-pci`, `-net none`. Загрузка до рабочего стола — около 4 минут (TCG без KVM). Проверено: панель сверху во всю ширину (логотип, часы, шестерёнка, питание), меню приложений (поиск, сетка, пункт «Настройки», запуск `foot`), окно терминала в теме Aura и кнопка окна в панели (`aura-toplevel`), `Super` открывает меню. Окно «Настройки» открывается кнопкой с шестерёнкой и кликом по часам на панели, пунктом «Настройки» в меню и командой `aura-settings`; проверены все четыре страницы: Звук (сообщение «Звуковая карта не найдена»), Яркость (сообщение, что подсветка недоступна), Wi‑Fi (сообщение «Wi‑Fi‑адаптер не найден», кнопка «Обновить»), Язык (переключение на English сразу меняет подписи панели, меню и настроек, пишет `~/.config/aura/settings.json` и `/etc/default/locale` → `LANG=en_US.UTF-8`; возврат на русский работает так же). В QEMU нет звуковой карты, подсветки и Wi‑Fi‑адаптера, поэтому реальные устройства там не проверить — только эти сообщения.
+
+## Файлы релиза v0.2
+
+Сборка от 2026-12-16 (настройки, локализация, SVG-иконки через `librsvg2-common`), workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/49738597867
 
 | Файл | Размер | Что это |
 |---|---|---|
@@ -87,11 +95,13 @@ tools/run-qemu.sh
 Контрольные суммы целых (склеенных) образов:
 
 ```
-42c100626e6bb1c59f8b065ab894e917912e523551532b7e441be942f4f4bc3c  aura-os-qemu.img
-2cc309a7c71fae236a60bd54f3781a6fb5238e3bd3a43e45219cbef9f9c54d21  aura-os-rpi5.img
+18d6f0c898351715445312aec408940441e7736bcf6b471f0504cff0ef50af05  aura-os-qemu.img
+014f61edc34acca573b0f13640846d733e846552df490e4fb8802bc530d4a34f  aura-os-rpi5.img
 ```
 
-Запасной вариант: артефакт `aura-os-v0.2` во вкладке Actions (1073 МиБ, хранится до 2027-01-14).
+Релиз v0.1 не перезаписывался и остаётся доступен: https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.1
+
+Запасной вариант: артефакт `aura-os-v0.2` во вкладке Actions (1097 МиБ, хранится до 2027-01-15).
 
 ## Что умеет оболочка Aura
 
@@ -99,11 +109,13 @@ tools/run-qemu.sh
 
 - кнопка меню (звёздочка + «Aura») открывает меню приложений;
 - список открытых окон (через `aura-toplevel` и протокол wlr-foreign-toplevel-management, который поддерживает labwc): клик — переключиться на окно, средняя кнопка — закрыть;
-- справа: сеть (Wi-Fi / Сеть / Нет сети), батарея (если есть), часы (день недели, дата, время), кнопка питания (выключить / перезагрузить).
+- справа: сеть (Wi-Fi / Сеть / Нет сети), батарея (если есть), часы (день недели, дата, время; клик открывает «Настройки»), кнопка с шестерёнкой («Настройки»), кнопка питания (выключить / перезагрузить);
+- подписи панели (сеть, часы, подсказки, меню питания) — на языке из настроек, меняются на лету.
 
 **Меню** (`aura-menu`, полноэкранное наложение):
 
-- поле поиска и сетка приложений из XDG `.desktop`-файлов (4 колонки, иконки Adwaita, русские названия, если они есть в `.desktop`);
+- поле поиска и сетка приложений из XDG `.desktop`-файлов (4 колонки, иконки Adwaita, названия и подсказки на языке оболочки);
+- пункт «Настройки» открывает окно настроек;
 - поиск по названию, описанию, имени файла и категориям; слова через пробел — логическое И;
 - клавиатура: печать — в поиск, ↑↓←→ и Tab — переход к сетке, Enter — запуск выбранного, Esc — закрыть;
 - кнопки «Выключить» и «Перезагрузить»;
@@ -132,7 +144,7 @@ tools/run-qemu.sh
 
 ![Поиск в меню](docs/screenshots/menu-search.jpg)
 
-Скриншоты из QEMU (`qemu-boot.png`, `qemu-menu.png`) сняты с настоящей загрузки образа под labwc (Wayland layer-shell, 1280×800, TCG). Остальные три (`panel.jpg`, `menu.jpg`, `menu-search.jpg`) сделаны из оболочки, запущенной вручную в Xvfb (без layer-shell — окна на весь экран).
+Скриншоты из QEMU (`qemu-boot.png`, `qemu-menu.png`, `settings-*.png`) сняты с настоящей загрузки образов под labwc (Wayland layer-shell, 1280×800, TCG). Три старых скриншота (`panel.jpg`, `menu.jpg`, `menu-search.jpg`) сделаны из оболочки, запущенной вручную в Xvfb (без layer-shell — окна на весь экран).
 
 ## Сборка самому
 
@@ -154,7 +166,7 @@ sudo ./build.sh qemu --reuse-rootfs   # переиспользовать build/r
 |---|---|---|
 | 00 | `stages/00-base.sh` | `debootstrap --arch=arm64 --foreign trixie` + второй этап под `qemu-user-static` |
 | 01 | `stages/01-system.sh` | apt-репозитории, базовые пакеты (systemd, dbus, NetworkManager, sudo, curl…), имя машины, часовой пояс, пользователь и группы, sudoers, автологин на tty1, `~/.profile` |
-| 02 | `stages/02-gui.sh` | `linux-image-arm64`, `raspi-firmware`, `firmware-brcm80211`, labwc, swaybg, foot, mousepad, pcmanfm, xwayland, GTK4 + PyGObject + gtk4-layer-shell; копирует оболочку Aura, тему, конфиг labwc; собирает `aura-toplevel` из C; генерирует обои; удаляет build-зависимости |
+| 02 | `stages/02-gui.sh` | `linux-image-arm64`, `raspi-firmware`, `firmware-brcm80211`, `alsa-utils`, labwc, swaybg, foot, mousepad, pcmanfm, xwayland, GTK4 + PyGObject + gtk4-layer-shell, `adwaita-icon-theme` + `librsvg2-common` (SVG-иконки); копирует оболочку Aura, тему, конфиг labwc, помощники настроек; собирает `aura-toplevel` из C; генерирует обои; удаляет build-зависимости |
 | 03 | `stages/03-image.sh` | qemu: ext4-образ (`mkfs.ext4 -d`) + таблица разделов через `sfdisk` и `dd`; rpi5: FAT32-раздел `AURA-BOOT` 128 МиБ (`mkfs.vfat` + `mcopy`: `start4.elf`, `fixup4.dat`, `bootcode.bin`, `kernel8.img`, `initrd.img`, `bcm2712-rpi-5-b.dtb`, `config.txt`, `cmdline.txt`) + ext4 `aura-root` |
 
 Loop-монтирование не нужно. Требуется `e2fsprogs` ≥ 1.47 (`mkfs.ext4 -d`).
@@ -207,8 +219,11 @@ docs/screenshots/        скриншоты оболочки и рабочего
 | `stages/03-image.sh` | прогон на макетном корне: sfdisk, FAT32 (mtools), ext4 (`mkfs.ext4 -d`), dd | да |
 | Генератор обоев | `python3 make_wallpaper.py out.png` | да |
 | Пакеты и файлы (trixie: labwc, gtk4-layer-shell, raspi-firmware, bcm2712-rpi-5-b.dtb) | проверено по репозиториям пакетов | да |
-| Полная сборка образов (`sudo bash ./build.sh all`) с нуля | GitHub Actions, ubuntu-24.04 + qemu-user-static: debootstrap, стадии 00–02 (rootfs 1.2 ГиБ), оба образа, релиз v0.1 и артефакт | да |
-| Запуск готового образа в QEMU (TCG, без KVM) | образ v0.1 из релиза: части склеены, sha256 сошёлся; `-machine virt -cpu cortex-a72 -m 2048`, virtio-gpu, без сети; загрузка ~3 мин до сессии Aura; панель, меню (поиск + запуск `foot`), окно в теме Aura, кнопка окна в панели (`aura-toplevel`), `Super` открывает меню; скриншоты `docs/screenshots/qemu-boot.png`, `qemu-menu.png` | да (v0.1: панель/меню не вставали на layer-shell — исправлено `LD_PRELOAD` в `aura-panel`/`aura-menu` в `stages/02-gui.sh`, пересобрано) |
+| Полная сборка образов (`sudo bash ./build.sh all`) с нуля | GitHub Actions, ubuntu-24.04 + qemu-user-static: debootstrap, стадии 00–02 (rootfs ~1.3 ГиБ), оба образа, релиз v0.2 и артефакт | да |
+| Запуск готового образа в QEMU (TCG, без KVM) | образ v0.2 из релиза: части склеены, sha256 сошёлся; `-machine virt -cpu cortex-a72 -m 2048`, virtio-gpu, без сети; загрузка ~4 мин до сессии Aura; панель, меню (поиск + запуск `foot`), окно в теме Aura, кнопка окна в панели (`aura-toplevel`); скриншоты `qemu-boot.png`, `qemu-menu.png` | да |
+| Настройки в QEMU | окно открыто кнопкой-шестерёнкой, кликом по часам и пунктом меню; все 4 страницы; сообщения об отсутствии звуковой карты, подсветки и Wi‑Fi‑адаптера; переключение ru→en→ru: подписи панели/меню/окна меняются сразу, `settings.json` и `/etc/default/locale` (`en_US.UTF-8`) записаны; скриншоты `settings-*.png` | да |
+| Логические тесты `settings_core` и `i18n` (без GTK) | фейковые `wpctl`/`amixer`, backlight, `nmcli`, локаль; `tools/test-shell.sh settings` | да |
+| Звук, яркость, Wi‑Fi на реальном железе Raspberry Pi 5 | не проверялось (нет платы): нужны реальная звуковая карта/подсветка/Wi‑Fi‑адаптер и NetworkManager | нет |
 | Запуск готового образа на Raspberry Pi 5 | не запускалось (нет платы) | нет |
 
 ## Лицензия

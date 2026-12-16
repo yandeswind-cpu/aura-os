@@ -1,17 +1,23 @@
 name: Docs sync
 
-# Temporary helper: applies a tar.gz archive of repository files to main and
-# commits it. Deleted after use.
+# Temporary helper: stores base64 chunks and assembles a tar.gz archive of
+# repository files into one commit. Deleted after use.
 
 on:
   workflow_dispatch:
     inputs:
-      archive_url:
-        description: URL of the tar.gz archive
+      action:
+        description: store | assemble
         required: true
+      index:
+        description: chunk index
+        required: false
+      chunk:
+        description: base64 chunk text
+        required: false
       message:
         description: Commit message
-        required: true
+        required: false
 
 permissions:
   contents: write
@@ -23,25 +29,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Apply archive
+      - name: Apply
         env:
-          ARCHIVE_URL: ${{ inputs.archive_url }}
-        run: |
-          set -euo pipefail
-          curl -fsSL "$ARCHIVE_URL" -o /tmp/aura-sync.tar.gz
-          file /tmp/aura-sync.tar.gz
-          tar -tzf /tmp/aura-sync.tar.gz | head -60
-          tar -xzf /tmp/aura-sync.tar.gz -C .
-          git status --short
-
-      - name: Commit
-        env:
+          ACTION: ${{ inputs.action }}
+          INDEX: ${{ inputs.index }}
+          CHUNK: ${{ inputs.chunk }}
           MESSAGE: ${{ inputs.message }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet && { echo "no changes"; exit 0; }
-          git commit -m "$MESSAGE"
-          git push
+          if [ "$ACTION" = "store" ]; then
+            mkdir -p .aura-sync
+            printf '%s' "$CHUNK" > ".aura-sync/chunk-$INDEX.b64"
+            git add .aura-sync
+            git diff --cached --quiet && { echo "no changes"; exit 0; }
+            git commit -m "ci: sync chunk $INDEX"
+            git push
+          else
+            cat .aura-sync/chunk-*.b64 | tr -d '\n' | base64 -d > /tmp/aura-sync.tar.gz
+            file /tmp/aura-sync.tar.gz
+            tar -tzf /tmp/aura-sync.tar.gz | head -60
+            tar -xzf /tmp/aura-sync.tar.gz -C .
+            rm -rf .aura-sync
+            git add -A
+            git diff --cached --quiet && { echo "no changes"; exit 0; }
+            git commit -m "$MESSAGE"
+            git push
+          fi

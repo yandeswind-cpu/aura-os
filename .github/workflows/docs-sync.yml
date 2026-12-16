@@ -28,20 +28,41 @@ jobs:
           ARCHIVE_URL: ${{ inputs.archive_url }}
         run: |
           set -euo pipefail
-          curl -fsSL "$ARCHIVE_URL" -o /tmp/aura-sync.tar.gz
-          file /tmp/aura-sync.tar.gz
-          tar -tzf /tmp/aura-sync.tar.gz | head -60
-          tar -xzf /tmp/aura-sync.tar.gz -C .
-          git status --short
+          {
+            curl -fsSL "$ARCHIVE_URL" -o /tmp/aura-sync.tar.gz
+            file /tmp/aura-sync.tar.gz
+            tar -tzf /tmp/aura-sync.tar.gz | head -60
+            tar -xzf /tmp/aura-sync.tar.gz -C .
+            git status --short
+          } 2>&1 | tee /tmp/apply.log
+          exit "${PIPESTATUS[0]}"
 
       - name: Commit
         env:
           MESSAGE: ${{ inputs.message }}
         run: |
           set -euo pipefail
+          {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+            git commit -m "$MESSAGE"
+            git push --force origin HEAD:refs/heads/sync-work
+          } 2>&1 | tee /tmp/commit.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Log failure
+        if: failure()
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet && { echo "no changes"; exit 0; }
-          git commit -m "$MESSAGE"
-          git push --force origin HEAD:refs/heads/sync-work
+          {
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "--- apply.log ---"; tail -c 40000 /tmp/apply.log 2>/dev/null || echo missing
+            echo "--- commit.log ---"; tail -c 40000 /tmp/commit.log 2>/dev/null || echo missing
+          } > ci-failure.log
+          git checkout --orphan ci-sync-fail
+          git add -f ci-failure.log
+          git commit -m "ci: docs-sync failure log $GITHUB_RUN_ID"
+          git push --force origin HEAD:ci-logs-sync

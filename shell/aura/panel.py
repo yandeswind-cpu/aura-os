@@ -1,8 +1,9 @@
 """Aura panel: the top bar of the Aura desktop.
 
-Left: Aura menu button and the list of open windows.
-Right: network state, battery (if present), clock (opens Settings), a Settings
-button and the power menu.
+Left: Aura menu button and the pinned applications of the taskbar.
+Middle: buttons of open windows (through aura-toplevel).
+Right (tray): sound, brightness, network, battery (if present), clock, Settings
+button and the power menu. Tray buttons open the matching Settings page.
 """
 
 from __future__ import annotations
@@ -23,7 +24,8 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from . import i18n  # noqa: E402
+from . import i18n, pinned, settings_core  # noqa: E402
+from .apps import App, launch, load_apps  # noqa: E402
 from .common import (  # noqa: E402
     configure_icon_theme,
     draw_logo,
@@ -35,36 +37,42 @@ from .common import (  # noqa: E402
 )
 
 PANEL_HEIGHT = 40
+SOUND_POLL_SECONDS = 10
+ICON_SIZE = 18
 
 
 def clock_text(now: datetime, lang: str | None = None) -> str:
     return i18n.clock_text(now, lang)
 
 
-def network_text(lang: str | None = None) -> str:
+def network_state(lang: str | None = None) -> tuple[str, str]:
+    """Return (symbolic icon name, text) for the current network state."""
     net = Path("/sys/class/net")
-    if not net.is_dir():
-        return ""
     wifi = wired = False
-    for entry in net.iterdir():
-        name = entry.name
-        if name == "lo" or name.startswith(("docker", "veth", "br-", "virbr", "tun", "tap")):
-            continue
-        try:
-            state = (entry / "operstate").read_text().strip()
-        except OSError:
-            continue
-        if state != "up":
-            continue
-        if name.startswith("wl"):
-            wifi = True
-        elif (entry / "device").exists() or name.startswith(("eth", "en")):
-            wired = True
+    if net.is_dir():
+        for entry in net.iterdir():
+            name = entry.name
+            if name == "lo" or name.startswith(("docker", "veth", "br-", "virbr", "tun", "tap")):
+                continue
+            try:
+                state = (entry / "operstate").read_text().strip()
+            except OSError:
+                continue
+            if state != "up":
+                continue
+            if name.startswith("wl"):
+                wifi = True
+            elif (entry / "device").exists() or name.startswith(("eth", "en")):
+                wired = True
     if wifi:
-        return i18n.t("net_wifi", lang)
+        return "network-wireless-symbolic", i18n.t("net_wifi", lang)
     if wired:
-        return i18n.t("net_wired", lang)
-    return i18n.t("net_none", lang)
+        return "network-wired-symbolic", i18n.t("net_wired", lang)
+    return "network-offline-symbolic", i18n.t("net_none", lang)
+
+
+def network_text(lang: str | None = None) -> str:
+    return network_state(lang)[1]
 
 
 def battery_text(lang: str | None = None) -> str:
@@ -85,6 +93,29 @@ def battery_text(lang: str | None = None) -> str:
             return i18n.t("battery_charging", lang, capacity)
         return i18n.t("battery", lang, capacity)
     return ""
+
+
+def sound_icon_name(state: settings_core.SoundState) -> str:
+    if not state.available or state.muted or state.volume == 0:
+        return "audio-volume-muted-symbolic"
+    if state.volume < 34:
+        return "audio-volume-low-symbolic"
+    if state.volume < 67:
+        return "audio-volume-medium-symbolic"
+    return "audio-volume-high-symbolic"
+
+
+def _icon_image(name: str, size: int = ICON_SIZE) -> Gtk.Image:
+    if name.startswith("/") and Path(name).exists():
+        image = Gtk.Image.new_from_file(name)
+    else:
+        display = Gdk.Display.get_default()
+        theme = Gtk.IconTheme.get_for_display(display) if display is not None else None
+        if theme is None or not name or not theme.has_icon(name):
+            name = "application-x-executable"
+        image = Gtk.Image.new_from_icon_name(name)
+    image.set_pixel_size(size)
+    return image
 
 
 class ToplevelWatcher:
@@ -149,8 +180,13 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.set_decorated(False)
         self.add_css_class("aura-panel-window")
         self._clock_source = 0
+        self._sound_busy = False
+        self._sound_icon = "audio-volume-muted-symbolic"
         self._lang = i18n.current_lang()
         self._settings_mtime = i18n.settings_mtime()
+        self._pinned_mtime = pinned.pinned_mtime()
+        self._apps: list[App] = []
+        self._pinned_buttons: list[tuple[Gtk.Button, App]] = []
         self._power_items: list[tuple[Gtk.Button, str]] = []
 
         self._build()
@@ -202,22 +238,60 @@ class PanelWindow(Gtk.ApplicationWindow):
         root.append(menu_button)
         self._menu_button = menu_button
 
+        # Taskbar: pinned applications.
+        self.pinned_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.pinned_box.add_css_class("panel-pinned")
+        root.append(self.pinned_box)
+
+        separator = Gtk.Box()
+        separator.add_css_class("panel-sep")
+        root.append(separator)
+
         # Open windows.
-        self.tasks = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        self.tasks = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         self.tasks.add_css_class("panel-tasks")
         self.tasks.set_hexpand(True)
         self.tasks.set_halign(Gtk.Align.START)
         root.append(self.tasks)
 
-        # Status area.
-        self.net_label = Gtk.Label(label="")
-        self.net_label.add_css_class("panel-chip")
-        root.append(self.net_label)
+        # Tray.
+        tray = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        tray.add_css_class("panel-tray")
+        root.append(tray)
+
+        sound_button = Gtk.Button()
+        sound_button.add_css_class("panel-icon-btn")
+        sound_button.add_css_class("tray-btn")
+        sound_button.set_tooltip_text(self._t("tray_sound_tooltip"))
+        self._sound_image = Gtk.Image.new_from_icon_name(self._sound_icon)
+        self._sound_image.set_pixel_size(ICON_SIZE)
+        sound_button.set_child(self._sound_image)
+        sound_button.connect("clicked", lambda *_: self._open_settings("sound"))
+        tray.append(sound_button)
+        self._sound_button = sound_button
+
+        brightness_button = Gtk.Button()
+        brightness_button.add_css_class("panel-icon-btn")
+        brightness_button.add_css_class("tray-btn")
+        brightness_button.set_tooltip_text(self._t("tray_brightness_tooltip"))
+        brightness_button.set_child(_icon_image("display-brightness-symbolic"))
+        brightness_button.connect("clicked", lambda *_: self._open_settings("brightness"))
+        tray.append(brightness_button)
+        self._brightness_button = brightness_button
+
+        self.net_button = Gtk.Button()
+        self.net_button.add_css_class("panel-icon-btn")
+        self.net_button.add_css_class("tray-btn")
+        self._net_image = Gtk.Image.new_from_icon_name("network-offline-symbolic")
+        self._net_image.set_pixel_size(ICON_SIZE)
+        self.net_button.set_child(self._net_image)
+        self.net_button.connect("clicked", lambda *_: self._open_settings("wifi"))
+        tray.append(self.net_button)
 
         self.battery_label = Gtk.Label(label="")
         self.battery_label.add_css_class("panel-chip")
         self.battery_label.set_visible(False)
-        root.append(self.battery_label)
+        tray.append(self.battery_label)
 
         # Clock: a button that opens Settings.
         clock_button = Gtk.Button()
@@ -227,26 +301,49 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.clock_label.add_css_class("panel-clock")
         clock_button.set_child(self.clock_label)
         clock_button.connect("clicked", lambda *_: self._open_settings())
-        root.append(clock_button)
+        tray.append(clock_button)
         self._clock_button = clock_button
 
         # Settings button.
         settings_button = Gtk.Button()
         settings_button.add_css_class("panel-icon-btn")
+        settings_button.add_css_class("tray-btn")
         settings_button.set_tooltip_text(self._t("panel_settings_tooltip"))
-        settings_button.set_icon_name("preferences-system-symbolic")
+        settings_button.set_child(_icon_image("preferences-system-symbolic"))
         settings_button.connect("clicked", lambda *_: self._open_settings())
-        root.append(settings_button)
+        tray.append(settings_button)
         self._settings_button = settings_button
 
         # Power menu.
         power_button = Gtk.MenuButton()
         power_button.add_css_class("panel-icon-btn")
+        power_button.add_css_class("tray-btn")
         power_button.set_tooltip_text(self._t("panel_power_tooltip"))
-        power_button.set_icon_name("system-shutdown-symbolic")
+        power_button.set_child(_icon_image("system-shutdown-symbolic"))
         power_button.set_popover(self._build_power_popover())
-        root.append(power_button)
+        tray.append(power_button)
         self._power_button = power_button
+
+        self._build_pinned()
+
+    def _build_pinned(self, reload_apps: bool = False) -> None:
+        while True:
+            child = self.pinned_box.get_first_child()
+            if child is None:
+                break
+            self.pinned_box.remove(child)
+        self._pinned_buttons = []
+        if reload_apps or not self._apps:
+            self._apps = load_apps()
+        for app in pinned.resolve_pinned(pinned.pinned_ids(), self._apps):
+            button = Gtk.Button()
+            button.add_css_class("panel-icon-btn")
+            button.add_css_class("pinned-btn")
+            button.set_child(_icon_image(app.icon))
+            button.set_tooltip_text(self._t("pinned_tooltip", app.name))
+            button.connect("clicked", lambda _button, item=app: launch(item))
+            self.pinned_box.append(button)
+            self._pinned_buttons.append((button, app))
 
     def _build_power_popover(self) -> Gtk.Popover:
         popover = Gtk.Popover()
@@ -268,12 +365,15 @@ class PanelWindow(Gtk.ApplicationWindow):
 
     def _retranslate(self) -> None:
         self._menu_button.set_tooltip_text(self._t("app_menu_tooltip"))
+        self._sound_button.set_tooltip_text(self._t("tray_sound_tooltip"))
+        self._brightness_button.set_tooltip_text(self._t("tray_brightness_tooltip"))
         self._clock_button.set_tooltip_text(self._t("panel_settings_tooltip"))
         self._settings_button.set_tooltip_text(self._t("panel_settings_tooltip"))
         self._power_button.set_tooltip_text(self._t("panel_power_tooltip"))
         for button, key in self._power_items:
             button.set_label(self._t(key))
         self.clock_label.set_label(clock_text(datetime.now(), self._lang))
+        self._build_pinned(reload_apps=True)
         self._refresh_status()
 
     # ----------------------------------------------------------------- timers
@@ -281,8 +381,10 @@ class PanelWindow(Gtk.ApplicationWindow):
         if self._clock_source:
             return
         self._refresh_status()
+        self._request_sound_state()
         self._clock_source = GLib.timeout_add_seconds(1, self._tick)
         GLib.timeout_add_seconds(4, self._status_tick)
+        GLib.timeout_add_seconds(SOUND_POLL_SECONDS, self._sound_tick)
 
     def _stop_timers(self) -> None:
         if self._clock_source:
@@ -295,6 +397,10 @@ class PanelWindow(Gtk.ApplicationWindow):
             self._settings_mtime = mtime
             self._lang = i18n.current_lang()
             self._retranslate()
+        pinned_mtime = pinned.pinned_mtime()
+        if pinned_mtime != self._pinned_mtime:
+            self._pinned_mtime = pinned_mtime
+            self._build_pinned()
         self.clock_label.set_label(clock_text(datetime.now(), self._lang))
         return True
 
@@ -302,8 +408,33 @@ class PanelWindow(Gtk.ApplicationWindow):
         self._refresh_status()
         return True
 
+    def _sound_tick(self) -> bool:
+        self._request_sound_state()
+        return True
+
+    def _request_sound_state(self) -> None:
+        if self._sound_busy:
+            return
+        self._sound_busy = True
+
+        def worker() -> None:
+            state = settings_core.sound_state()
+            GLib.idle_add(self._show_sound_state, state)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _show_sound_state(self, state: settings_core.SoundState) -> bool:
+        self._sound_busy = False
+        name = sound_icon_name(state)
+        if name != self._sound_icon:
+            self._sound_icon = name
+            self._sound_image.set_from_icon_name(name)
+        return False
+
     def _refresh_status(self) -> None:
-        self.net_label.set_label(network_text(self._lang))
+        icon_name, text = network_state(self._lang)
+        self._net_image.set_from_icon_name(icon_name)
+        self.net_button.set_tooltip_text(self._t("tray_network_tooltip", text))
         battery = battery_text(self._lang)
         self.battery_label.set_label(battery)
         self.battery_label.set_visible(bool(battery))
@@ -328,8 +459,11 @@ class PanelWindow(Gtk.ApplicationWindow):
     def _on_menu_clicked(self, _button: Gtk.Button) -> None:
         spawn(self._menu_argv())
 
-    def _open_settings(self) -> None:
-        spawn(self._settings_argv())
+    def _open_settings(self, page: str | None = None) -> None:
+        argv = self._settings_argv()
+        if page:
+            argv += ["--page", page]
+        spawn(argv)
 
     def _on_power_clicked(self, _button: Gtk.Button, action: str, popover: Gtk.Popover) -> None:
         popover.popdown()

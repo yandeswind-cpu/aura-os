@@ -94,6 +94,30 @@ STRINGS: dict[str, dict[str, str]] = {
         "de": "Akku %d%% (lädt)",
         "fr": "Batterie %d%% (en charge)",
     },
+    "pinned_tooltip": {
+        "ru": "Запустить: %s",
+        "en": "Open: %s",
+        "de": "Öffnen: %s",
+        "fr": "Ouvrir : %s",
+    },
+    "tray_sound_tooltip": {
+        "ru": "Звук",
+        "en": "Sound",
+        "de": "Ton",
+        "fr": "Son",
+    },
+    "tray_brightness_tooltip": {
+        "ru": "Яркость",
+        "en": "Brightness",
+        "de": "Helligkeit",
+        "fr": "Luminosité",
+    },
+    "tray_network_tooltip": {
+        "ru": "Сеть: %s",
+        "en": "Network: %s",
+        "de": "Netzwerk: %s",
+        "fr": "Réseau : %s",
+    },
     "task_window": {
         "ru": "Окно",
         "en": "Window",

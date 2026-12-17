@@ -57,8 +57,33 @@
   color: @aura_text;
 }
 
+.panel-pinned {
+  margin-left: 4px;
+}
+
+.panel-sep {
+  min-width: 1px;
+  background-color: rgba(255, 255, 255, 0.10);
+  margin: 9px 6px;
+}
+
 .panel-tasks {
-  margin-left: 6px;
+  margin-left: 2px;
+}
+
+.panel-tray {
+  margin-left: 4px;
+}
+
+.pinned-btn,
+.tray-btn {
+  padding: 4px 8px;
+  min-width: 28px;
+}
+
+.pinned-btn:hover,
+.tray-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 .task-btn {

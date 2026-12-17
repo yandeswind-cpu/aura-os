@@ -20,13 +20,13 @@ PAGES = ("sound", "brightness", "wifi", "language")
 
 
 class SettingsWindow(Gtk.ApplicationWindow):
-    def __init__(self, application: Gtk.Application) -> None:
+    def __init__(self, application: Gtk.Application, page: str = "sound") -> None:
         super().__init__(application=application)
         self.add_css_class("settings-window")
         self.set_default_size(940, 620)
         self.set_size_request(760, 520)
         self._lang = i18n.current_lang()
-        self.page = "sound"
+        self.page = page if page in PAGES else "sound"
 
         self._sound_guard = False
         self._sound_timer = 0
@@ -732,11 +732,12 @@ class SettingsWindow(Gtk.ApplicationWindow):
 
 
 class AuraSettings(Gtk.Application):
-    def __init__(self) -> None:
+    def __init__(self, page: str = "sound") -> None:
         super().__init__(
             application_id="org.auraos.AuraSettings",
             flags=Gio.ApplicationFlags.NON_UNIQUE,
         )
+        self.initial_page = page if page in PAGES else "sound"
         self.window: SettingsWindow | None = None
 
     def do_activate(self) -> None:
@@ -745,12 +746,28 @@ class AuraSettings(Gtk.Application):
             settings.set_property("gtk-application-prefer-dark-theme", True)
         configure_icon_theme()
         load_css()
-        self.window = SettingsWindow(self)
+        self.window = SettingsWindow(self, self.initial_page)
         self.window.present()
 
 
+def parse_page(argv: list[str]) -> str:
+    """Read --page <name> or --page=<name> from the command line."""
+    page = "sound"
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "--page" and index + 1 < len(argv):
+            page = argv[index + 1]
+            index += 2
+            continue
+        if arg.startswith("--page="):
+            page = arg.split("=", 1)[1]
+        index += 1
+    return page if page in PAGES else "sound"
+
+
 def main() -> int:
-    app = AuraSettings()
+    app = AuraSettings(parse_page(sys.argv[1:]))
     return app.run([sys.argv[0] if sys.argv else "aura-settings"])
 
 

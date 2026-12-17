@@ -16,7 +16,7 @@ log "stage 02: graphics stack and Aura shell"
 # --- packages ----------------------------------------------------------------
 # labwc      lightweight Wayland compositor (windows, workspaces, keybinds)
 # swaybg     wallpaper
-# foot       terminal, mousepad editor, pcmanfm file manager
+# foot       terminal, mousepad editor, pcmanfm file manager, netsurf-gtk browser
 # xwayland   runs X11 apps (mousepad, pcmanfm) under labwc
 # gtk4 + gi  the Aura shell is written in Python with GTK4
 # kernel     Debian arm64 kernel: bcm2712 (Raspberry Pi 5) + virt (QEMU) + device trees
@@ -25,7 +25,7 @@ log "stage 02: graphics stack and Aura shell"
 run_chroot 'apt-get update -q'
 run_chroot 'apt-get install -y --no-install-recommends \
     linux-image-arm64 \
-    labwc swaybg foot mousepad pcmanfm xwayland wl-clipboard grim \
+    labwc swaybg foot mousepad pcmanfm netsurf-gtk xwayland wl-clipboard grim \
     libgl1-mesa-dri adwaita-icon-theme librsvg2-common fonts-inter fonts-dejavu-core \
     python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 libgtk4-layer-shell0 gir1.2-gtk4layershell-1.0 \
     firmware-brcm80211 raspi-firmware alsa-utils alsa-ucm-conf \
@@ -84,6 +84,7 @@ PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m a
 EOF
 install -d "$ROOTFS/usr/share/applications"
 install -m 0644 "$PROJECT_ROOT/shell/desktop/aura-settings.desktop" "$ROOTFS/usr/share/applications/aura-settings.desktop"
+install -m 0644 "$PROJECT_ROOT/shell/pinned.conf" "$ROOTFS/usr/share/aura/pinned.conf"
 install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-set-brightness" "$ROOTFS/usr/bin/aura-set-brightness"
 install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-set-locale" "$ROOTFS/usr/bin/aura-set-locale"
 chmod 0755 "$ROOTFS/usr/bin/aura-panel" "$ROOTFS/usr/bin/aura-menu" "$ROOTFS/usr/bin/aura-settings"

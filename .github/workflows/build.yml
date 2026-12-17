@@ -83,20 +83,21 @@ jobs:
           } 2>&1 | tee prepare.log
           exit "${PIPESTATUS[0]}"
 
-      - name: Publish GitHub Release v0.2
+      - name: Publish GitHub Release v0.3
         if: github.ref == 'refs/heads/main' && success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2
-          name: "Aura OS 0.2 — настройки: звук, яркость, Wi-Fi, язык"
+          tag_name: v0.3
+          name: "Aura OS 0.3 — панель задач с закреплёнными приложениями и трей"
           body: |
-            Образы Aura OS 0.2, собранные автоматически в GitHub Actions.
+            Образы Aura OS 0.3, собранные автоматически в GitHub Actions.
 
-            **Новое в 0.2**
+            **Новое в 0.3**
 
-            - приложение «Настройки» (`aura-settings`): звук (громкость, выключение звука), яркость экрана, Wi-Fi (список сетей и подключение), язык оболочки Aura и локаль системы (русский, английский, немецкий, французский);
-            - «Настройки» есть в меню приложений, на кнопке часов и на кнопке с шестерёнкой в панели, а также по `Super+I`;
-            - подписи панели и меню переводятся на выбранный язык сразу.
+            - панель задач в стиле Aura: закреплённые приложения (NetSurf, файловый менеджер PCManFM, терминал foot, редактор mousepad, «Настройки») запускаются одним кликом; список закреплённых задаётся в `/usr/share/aura/pinned.conf` или `~/.config/aura/pinned.conf`;
+            - трей с иконками состояния: звук, яркость, сеть (Wi‑Fi / проводная / нет сети), батарея (если есть), часы; клик по значку звука, яркости или сети открывает нужную страницу «Настроек»;
+            - в образ добавлен лёгкий браузер NetSurf (`netsurf-gtk`);
+            - «Настройки» понимают `--page sound|brightness|wifi|language`.
 
             **Файлы**
 
@@ -109,7 +110,7 @@ jobs:
             **Если образ разбит на части (больше 1.9 ГБ)**
 
             ```bash
-            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.2
+            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.3
             curl -LO "$base/SHA256SUMS"
             curl -LO "$base/aura-os-rpi5.img.part00"
             curl -LO "$base/aura-os-rpi5.img.part01"   # и так далее, все части
@@ -142,7 +143,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: aura-os-v0.2
+          name: aura-os-v0.3
           path: |
             build/out/release/*
             build.log

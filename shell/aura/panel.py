@@ -339,7 +339,7 @@ class PanelWindow(Gtk.ApplicationWindow):
             button = Gtk.Button()
             button.add_css_class("panel-icon-btn")
             button.add_css_class("pinned-btn")
-            button.set_child(_icon_image(app.icon))
+            button.set_child(_icon_image(pinned.icon_for(app)))
             button.set_tooltip_text(self._t("pinned_tooltip", app.name))
             button.connect("clicked", lambda _button, item=app: launch(item))
             self.pinned_box.append(button)

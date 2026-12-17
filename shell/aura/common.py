@@ -51,7 +51,7 @@ def draw_logo(_area: Gtk.DrawingArea, cr, width: int, height: int) -> None:
     cr.fill()
 
 
-def spawn(argv: list[str]) -> bool:
+def spawn(argv: list[str], env: dict[str, str] | None = None) -> bool:
     """Start a detached program. Returns False when the program is not found."""
     try:
         subprocess.Popen(
@@ -61,6 +61,7 @@ def spawn(argv: list[str]) -> bool:
             stderr=subprocess.DEVNULL,
             start_new_session=True,
             close_fds=True,
+            env=env,
         )
         return True
     except OSError as exc:

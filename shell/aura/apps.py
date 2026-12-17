@@ -108,5 +108,24 @@ def load_apps() -> list[App]:
     return sorted(entries.values(), key=lambda app: (app.name.casefold(), app.desktop_id))
 
 
+def _app_env() -> dict[str, str]:
+    """Environment for launched apps: without the Aura shell's library preloads.
+
+    The session exports LD_PRELOAD=libgtk4-layer-shell.so.0 for the Aura panel
+    and menu. A GTK 2/3 app (for example Mousepad) that inherits it aborts with
+    "GTK 2/3 symbols detected. Using GTK 2/3 and GTK 4 in the same process is
+    not supported". Layer-shell libraries are only for the Aura shell itself.
+    """
+    env = os.environ.copy()
+    preload = env.get("LD_PRELOAD")
+    if preload:
+        keep = [part for part in preload.split() if "gtk4-layer-shell" not in part]
+        if keep:
+            env["LD_PRELOAD"] = " ".join(keep)
+        else:
+            env.pop("LD_PRELOAD", None)
+    return env
+
+
 def launch(app: App) -> bool:
-    return spawn(app.argv)
+    return spawn(app.argv, env=_app_env())

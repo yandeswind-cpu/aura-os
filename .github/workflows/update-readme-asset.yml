@@ -1,0 +1,25 @@
+name: Update release README (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Replace README.md asset in v0.4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          gh release view v0.4 --repo yandeswind-cpu/aura-os --json assets --jq '.assets[].name'
+          gh release upload v0.4 README.md --clobber --repo yandeswind-cpu/aura-os
+          gh release view v0.4 --repo yandeswind-cpu/aura-os --json assets --jq '.assets[] | select(.name=="README.md") | [.name, .size] | @tsv'

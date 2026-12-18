@@ -11,7 +11,7 @@
       <action name="Execute" command="foot" />
     </item>
     <item label="Файлы">
-      <action name="Execute" command="pcmanfm" />
+      <action name="Execute" command="aura-files" />
     </item>
     <item label="Настройки">
       <action name="Execute" command="aura-settings" />

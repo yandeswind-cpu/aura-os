@@ -1,3 +1,3 @@
-"""Aura shell: panel and application menu for Aura OS (GTK4 + Wayland layer-shell)."""
+"""Aura shell: panel, application menu, settings and file manager for Aura OS."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

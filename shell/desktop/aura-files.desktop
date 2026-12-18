@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Файлы
+Name[en]=Files
+Name[de]=Dateien
+Name[fr]=Fichiers
+Comment=Файловый менеджер Aura
+Comment[en]=Aura file manager
+Comment[de]=Aura-Dateimanager
+Comment[fr]=Gestionnaire de fichiers Aura
+Icon=system-file-manager
+Exec=aura-files %U
+Terminal=false
+Categories=System;FileManager;Utility;
+Keywords=files;folder;file manager;файлы;папки;проводник;

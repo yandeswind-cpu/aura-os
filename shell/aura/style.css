@@ -28,6 +28,35 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
+.panel-root.panel-bottom {
+  border-bottom: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.panel-root.panel-left,
+.panel-root.panel-right {
+  min-height: 0;
+  padding: 8px 0;
+  border-bottom: none;
+}
+
+.panel-root.panel-left {
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.panel-root.panel-right {
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.panel-root.panel-left .panel-pinned,
+.panel-root.panel-right .panel-pinned,
+.panel-root.panel-left .panel-tasks,
+.panel-root.panel-right .panel-tasks,
+.panel-root.panel-left .panel-tray,
+.panel-root.panel-right .panel-tray {
+  margin-left: 0;
+}
+
 .panel-root button {
   background: none;
   border: none;
@@ -65,6 +94,36 @@
   min-width: 1px;
   background-color: rgba(255, 255, 255, 0.10);
   margin: 9px 6px;
+}
+
+.panel-root.panel-left .panel-sep,
+.panel-root.panel-right .panel-sep {
+  min-width: 0;
+  min-height: 1px;
+  margin: 6px 10px;
+}
+
+.panel-root.panel-left button,
+.panel-root.panel-right button {
+  padding: 4px 6px;
+}
+
+.panel-root.panel-left .task-btn,
+.panel-root.panel-right .task-btn {
+  padding: 4px 6px;
+  margin-right: 0;
+  margin-bottom: 2px;
+}
+
+.panel-root.panel-left .task-btn.active,
+.panel-root.panel-right .task-btn.active {
+  border-bottom: none;
+  border-left: 2px solid @aura_accent;
+}
+
+.panel-root.panel-left .panel-brand,
+.panel-root.panel-right .panel-brand {
+  font-size: 12px;
 }
 
 .panel-tasks {
@@ -463,6 +522,11 @@ window.settings-window {
   background-color: rgba(139, 124, 255, 0.18);
 }
 
+.settings-list > row.panel-pos-row.active {
+  background-color: rgba(139, 124, 255, 0.18);
+  border-color: rgba(139, 124, 255, 0.5);
+}
+
 .settings-row-icon {
   color: @aura_muted;
 }
@@ -549,4 +613,187 @@ window.settings-window {
   background-color: rgba(255, 255, 255, 0.16);
   border-radius: 8px;
   min-width: 6px;
+}
+
+/* ------------------------------------------------------------ Aura Files */
+
+window.files-window {
+  background-color: @aura_bg;
+  color: @aura_text;
+}
+
+.files-header {
+  padding: 16px 22px 12px 22px;
+  border-bottom: 1px solid @aura_border;
+}
+
+.files-title {
+  color: @aura_text;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.files-subtitle {
+  color: @aura_muted;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.files-muted {
+  color: @aura_muted;
+  font-size: 12px;
+}
+
+.files-toolbar {
+  padding: 12px 22px 6px 22px;
+}
+
+.files-actions {
+  padding: 6px 22px 10px 22px;
+}
+
+window.files-window button.files-btn,
+window.files-window button.files-icon-btn {
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: none;
+  color: @aura_text;
+  border-radius: 11px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  text-shadow: none;
+  min-height: 20px;
+}
+
+window.files-window button.files-icon-btn {
+  padding: 6px 9px;
+  min-width: 22px;
+}
+
+window.files-window button.files-btn:hover,
+window.files-window button.files-icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+}
+
+window.files-window button.files-btn.primary {
+  background-color: @aura_accent;
+  border-color: @aura_accent;
+  color: #ffffff;
+}
+
+window.files-window button.files-btn.primary:hover {
+  background-color: #9a8dff;
+}
+
+window.files-window button.files-btn.danger:hover {
+  background-color: rgba(255, 99, 99, 0.22);
+  border-color: rgba(255, 99, 99, 0.5);
+}
+
+window.files-window button.files-btn:disabled,
+window.files-window button.files-icon-btn:disabled {
+  opacity: 0.4;
+}
+
+window.files-window entry.files-location {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: @aura_text;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 11px;
+  padding: 8px 12px;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+window.files-window entry.files-location:focus-within {
+  border-color: rgba(139, 124, 255, 0.75);
+  box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.18);
+}
+
+.files-list {
+  background-color: @aura_surface;
+  border-top: 1px solid @aura_border;
+  border-bottom: 1px solid @aura_border;
+}
+
+.files-list > row.files-row {
+  background: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 10px 22px;
+  border-radius: 0;
+}
+
+.files-list > row.files-row:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.files-list > row.files-row:selected {
+  background-color: rgba(139, 124, 255, 0.20);
+}
+
+.files-row-icon {
+  color: @aura_accent2;
+}
+
+.files-row-name {
+  color: @aura_text;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.files-row-meta {
+  color: @aura_muted;
+  font-size: 12px;
+}
+
+.files-empty {
+  color: @aura_muted;
+  font-size: 15px;
+}
+
+.files-footer {
+  padding: 9px 22px 12px 22px;
+  border-top: 1px solid @aura_border;
+}
+
+.files-status {
+  color: @aura_muted;
+  font-size: 12px;
+}
+
+.files-error {
+  color: #ffb0b0;
+  font-size: 12px;
+}
+
+.files-list scrollbar {
+  background: transparent;
+}
+
+.files-list scrollbar slider {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  min-width: 6px;
+}
+
+.files-dialog-body {
+  padding: 20px 22px 18px 22px;
+}
+
+.files-dialog-title {
+  color: @aura_text;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.files-viewer-picture {
+  margin: 12px;
+}
+
+.files-toolbar scrollbar,
+.files-actions scrollbar {
+  background: transparent;
 }

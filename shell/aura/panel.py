@@ -1,8 +1,9 @@
-"""Aura panel: the top bar of the Aura desktop.
+"""Aura panel: the taskbar of the Aura desktop.
 
-Left: Aura menu button and the pinned applications of the taskbar.
+It can sit at the top, bottom, left or right edge (Settings -> Panel).
+Start: Aura menu button and the pinned applications of the taskbar.
 Middle: buttons of open windows (through aura-toplevel).
-Right (tray): sound, brightness, network, battery (if present), clock, Settings
+End (tray): sound, brightness, network, battery (if present), clock, Settings
 button and the power menu. Tray buttons open the matching Settings page.
 """
 
@@ -30,6 +31,7 @@ from .common import (  # noqa: E402
     configure_icon_theme,
     draw_logo,
     layer_setup,
+    layer_reanchor,
     load_css,
     monitor_size,
     power_command,
@@ -37,8 +39,15 @@ from .common import (  # noqa: E402
 )
 
 PANEL_HEIGHT = 40
+PANEL_WIDTH = 56
 SOUND_POLL_SECONDS = 10
 ICON_SIZE = 18
+PANEL_ANCHORS = {
+    "top": ("top", "left", "right"),
+    "bottom": ("bottom", "left", "right"),
+    "left": ("left", "top", "bottom"),
+    "right": ("right", "top", "bottom"),
+}
 
 
 def clock_text(now: datetime, lang: str | None = None) -> str:
@@ -188,6 +197,9 @@ class PanelWindow(Gtk.ApplicationWindow):
         self._apps: list[App] = []
         self._pinned_buttons: list[tuple[Gtk.Button, App]] = []
         self._power_items: list[tuple[Gtk.Button, str]] = []
+        self._windows: list[dict] = []
+        self._position = i18n.current_panel_position()
+        self._vertical = self._position in ("left", "right")
 
         self._build()
 
@@ -195,13 +207,14 @@ class PanelWindow(Gtk.ApplicationWindow):
             self,
             namespace="aura-panel",
             layer="top",
-            anchors=("top", "left", "right"),
-            exclusive_zone=PANEL_HEIGHT,
+            anchors=PANEL_ANCHORS[self._position],
+            exclusive_zone=self._zone_size(),
             keyboard="none",
         )
+        self._layer_placed = placed
         if not placed:
-            width, _height = monitor_size()
-            self.set_default_size(width, PANEL_HEIGHT)
+            self._fallback_size()
+        self._apply_position(self._position, update_layer=False)
 
         self.watcher = ToplevelWatcher(self._on_windows)
         self.watcher.start()
@@ -214,26 +227,27 @@ class PanelWindow(Gtk.ApplicationWindow):
         return i18n.t(key, self._lang, *args)
 
     def _build(self) -> None:
-        root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        root.add_css_class("panel-root")
-        root.set_size_request(-1, PANEL_HEIGHT)
-        self.set_child(root)
+        self.root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        self.root.add_css_class("panel-root")
+        self.root.set_size_request(-1, PANEL_HEIGHT)
+        self.set_child(self.root)
+        root = self.root
 
         # Menu button: logo + wordmark.
         menu_button = Gtk.Button()
         menu_button.add_css_class("panel-menu-btn")
         menu_button.set_tooltip_text(self._t("app_menu_tooltip"))
-        menu_content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
+        self._menu_content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
         logo = Gtk.DrawingArea()
         logo.set_content_width(18)
         logo.set_content_height(18)
         logo.set_valign(Gtk.Align.CENTER)
         logo.set_draw_func(draw_logo)
-        menu_content.append(logo)
-        brand = Gtk.Label(label="Aura")
-        brand.add_css_class("panel-brand")
-        menu_content.append(brand)
-        menu_button.set_child(menu_content)
+        self._menu_content.append(logo)
+        self._brand = Gtk.Label(label="Aura")
+        self._brand.add_css_class("panel-brand")
+        self._menu_content.append(self._brand)
+        menu_button.set_child(self._menu_content)
         menu_button.connect("clicked", self._on_menu_clicked)
         root.append(menu_button)
         self._menu_button = menu_button
@@ -243,9 +257,9 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.pinned_box.add_css_class("panel-pinned")
         root.append(self.pinned_box)
 
-        separator = Gtk.Box()
-        separator.add_css_class("panel-sep")
-        root.append(separator)
+        self._separator = Gtk.Box()
+        self._separator.add_css_class("panel-sep")
+        root.append(self._separator)
 
         # Open windows.
         self.tasks = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
@@ -254,10 +268,16 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.tasks.set_halign(Gtk.Align.START)
         root.append(self.tasks)
 
+        # In vertical panels this spacer pushes the tray to the bottom edge.
+        self._spacer = Gtk.Box()
+        self._spacer.set_visible(False)
+        root.append(self._spacer)
+
         # Tray.
-        tray = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
-        tray.add_css_class("panel-tray")
-        root.append(tray)
+        self.tray = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        self.tray.add_css_class("panel-tray")
+        root.append(self.tray)
+        tray = self.tray
 
         sound_button = Gtk.Button()
         sound_button.add_css_class("panel-icon-btn")
@@ -326,6 +346,68 @@ class PanelWindow(Gtk.ApplicationWindow):
 
         self._build_pinned()
 
+    def _zone_size(self) -> int:
+        return PANEL_WIDTH if self._position in ("left", "right") else PANEL_HEIGHT
+
+    def _fallback_size(self) -> None:
+        width, height = monitor_size()
+        if self._position in ("left", "right"):
+            self.set_default_size(PANEL_WIDTH, height)
+        else:
+            self.set_default_size(width, PANEL_HEIGHT)
+
+    def _apply_position(self, position: str, *, update_layer: bool = True) -> None:
+        self._position = position
+        vertical = position in ("left", "right")
+        self._vertical = vertical
+        for name in ("panel-top", "panel-bottom", "panel-left", "panel-right"):
+            self.root.remove_css_class(name)
+        self.root.add_css_class(f"panel-{position}")
+        orientation = Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL
+        for box in (self.root, self.pinned_box, self.tasks, self.tray):
+            box.set_orientation(orientation)
+        if vertical:
+            self.root.set_size_request(PANEL_WIDTH, -1)
+            self._menu_content.set_spacing(0)
+            self._brand.set_visible(False)
+            self._menu_button.set_halign(Gtk.Align.CENTER)
+            self.pinned_box.set_halign(Gtk.Align.CENTER)
+            self.tasks.set_hexpand(False)
+            self.tasks.set_halign(Gtk.Align.FILL)
+            self._spacer.set_visible(True)
+            self._spacer.set_vexpand(True)
+            self.tray.set_halign(Gtk.Align.CENTER)
+        else:
+            self.root.set_size_request(-1, PANEL_HEIGHT)
+            self._menu_content.set_spacing(7)
+            self._brand.set_visible(True)
+            self._menu_button.set_halign(Gtk.Align.FILL)
+            self.pinned_box.set_halign(Gtk.Align.FILL)
+            self.tasks.set_hexpand(True)
+            self.tasks.set_halign(Gtk.Align.START)
+            self._spacer.set_visible(False)
+            self._spacer.set_vexpand(False)
+            self.tray.set_halign(Gtk.Align.FILL)
+        self._update_clock_label()
+        self._render_tasks(self._windows)
+        if update_layer:
+            if self._layer_placed:
+                layer_reanchor(
+                    self,
+                    anchors=PANEL_ANCHORS[position],
+                    exclusive_zone=PANEL_WIDTH if vertical else PANEL_HEIGHT,
+                )
+            else:
+                self._fallback_size()
+        self.queue_resize()
+
+    def _update_clock_label(self) -> None:
+        now = datetime.now()
+        if self._vertical:
+            self.clock_label.set_label(i18n.clock_short_text(now))
+        else:
+            self.clock_label.set_label(clock_text(now, self._lang))
+
     def _build_pinned(self, reload_apps: bool = False) -> None:
         while True:
             child = self.pinned_box.get_first_child()
@@ -372,7 +454,7 @@ class PanelWindow(Gtk.ApplicationWindow):
         self._power_button.set_tooltip_text(self._t("panel_power_tooltip"))
         for button, key in self._power_items:
             button.set_label(self._t(key))
-        self.clock_label.set_label(clock_text(datetime.now(), self._lang))
+        self._update_clock_label()
         self._build_pinned(reload_apps=True)
         self._refresh_status()
 
@@ -397,11 +479,14 @@ class PanelWindow(Gtk.ApplicationWindow):
             self._settings_mtime = mtime
             self._lang = i18n.current_lang()
             self._retranslate()
+            position = i18n.current_panel_position()
+            if position != self._position:
+                self._apply_position(position)
         pinned_mtime = pinned.pinned_mtime()
         if pinned_mtime != self._pinned_mtime:
             self._pinned_mtime = pinned_mtime
             self._build_pinned()
-        self.clock_label.set_label(clock_text(datetime.now(), self._lang))
+        self._update_clock_label()
         return True
 
     def _status_tick(self) -> bool:
@@ -476,11 +561,17 @@ class PanelWindow(Gtk.ApplicationWindow):
         self.watcher.command("close", window_id)
 
     def _on_windows(self, windows: list[dict]) -> bool:
+        self._windows = windows
+        self._render_tasks(windows)
+        return False
+
+    def _render_tasks(self, windows: list[dict]) -> None:
         while True:
             child = self.tasks.get_first_child()
             if child is None:
                 break
             self.tasks.remove(child)
+        max_chars = 5 if self._vertical else 24
         for window in windows:
             title = window["title"] or window["app_id"] or self._t("task_window")
             button = Gtk.Button()
@@ -489,7 +580,7 @@ class PanelWindow(Gtk.ApplicationWindow):
                 button.add_css_class("active")
             label = Gtk.Label(label=title)
             label.set_ellipsize(Pango.EllipsizeMode.END)
-            label.set_max_width_chars(24)
+            label.set_max_width_chars(max_chars)
             button.set_child(label)
             button.set_tooltip_text(f"{title}\n{self._t('task_close_hint')}")
             button.connect("clicked", self._on_task_clicked, window["id"])
@@ -498,7 +589,6 @@ class PanelWindow(Gtk.ApplicationWindow):
             gesture.connect("pressed", self._on_task_middle_click, window["id"])
             button.add_controller(gesture)
             self.tasks.append(button)
-        return False
 
 
 class AuraPanel(Gtk.Application):

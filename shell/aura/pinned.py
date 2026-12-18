@@ -13,12 +13,12 @@ import os
 from pathlib import Path
 
 SYSTEM_FILE = Path("/usr/share/aura/pinned.conf")
-DEFAULT_IDS = ("netsurf-gtk", "pcmanfm", "foot", "org.xfce.mousepad", "aura-settings")
+DEFAULT_IDS = ("netsurf-gtk", "aura-files", "foot", "org.xfce.mousepad", "aura-settings")
 
 # Adwaita symbolic icons for apps whose own icon name is missing in the theme.
 PINNED_ICONS = {
     "netsurf-gtk.desktop": "web-browser-symbolic",
-    "pcmanfm.desktop": "system-file-manager-symbolic",
+    "aura-files.desktop": "system-file-manager-symbolic",
     "org.xfce.mousepad.desktop": "accessories-text-editor-symbolic",
     "aura-settings.desktop": "preferences-system-symbolic",
 }

@@ -12,6 +12,8 @@ from datetime import datetime
 from pathlib import Path
 
 DEFAULT_LANGUAGE = "ru"
+PANEL_POSITIONS = ("top", "bottom", "left", "right")
+DEFAULT_PANEL_POSITION = "top"
 
 # (code, native name, system locale)
 LANGUAGES: tuple[tuple[str, str, str], ...] = (
@@ -368,6 +370,243 @@ STRINGS: dict[str, dict[str, str]] = {
         "de": "Aura OS %s",
         "fr": "Aura OS %s",
     },
+    "settings_panel": {
+        "ru": "Панель",
+        "en": "Panel",
+        "de": "Leiste",
+        "fr": "Barre",
+    },
+    "settings_panel_desc": {
+        "ru": "Расположение панели задач на экране.",
+        "en": "Position of the taskbar on the screen.",
+        "de": "Position der Taskleiste auf dem Bildschirm.",
+        "fr": "Position de la barre des tâches à l'écran.",
+    },
+    "panel_pos_top": {"ru": "Вверху", "en": "Top", "de": "Oben", "fr": "En haut"},
+    "panel_pos_bottom": {"ru": "Внизу", "en": "Bottom", "de": "Unten", "fr": "En bas"},
+    "panel_pos_left": {"ru": "Слева", "en": "Left", "de": "Links", "fr": "À gauche"},
+    "panel_pos_right": {"ru": "Справа", "en": "Right", "de": "Rechts", "fr": "À droite"},
+    "panel_pos_saved": {
+        "ru": "Панель перемещена: %s",
+        "en": "Panel moved: %s",
+        "de": "Leiste verschoben: %s",
+        "fr": "Barre déplacée : %s",
+    },
+    "panel_pos_note": {
+        "ru": "Панель меняет положение сразу и запоминает выбор после перезапуска.",
+        "en": "The panel moves at once and remembers the choice after a restart.",
+        "de": "Die Leiste wechselt sofort die Position und merkt sich die Wahl nach einem Neustart.",
+        "fr": "La barre change de place tout de suite et garde ce choix après un redémarrage.",
+    },
+    "files_title": {"ru": "Файлы", "en": "Files", "de": "Dateien", "fr": "Fichiers"},
+    "files_subtitle": {
+        "ru": "Файловый менеджер Aura",
+        "en": "Aura file manager",
+        "de": "Aura-Dateimanager",
+        "fr": "Gestionnaire de fichiers Aura",
+    },
+    "files_back": {"ru": "Назад", "en": "Back", "de": "Zurück", "fr": "Retour"},
+    "files_up": {
+        "ru": "На уровень выше",
+        "en": "Parent folder",
+        "de": "Übergeordneter Ordner",
+        "fr": "Dossier parent",
+    },
+    "files_home": {
+        "ru": "Домашняя папка",
+        "en": "Home folder",
+        "de": "Persönlicher Ordner",
+        "fr": "Dossier personnel",
+    },
+    "files_path_placeholder": {
+        "ru": "Путь к папке",
+        "en": "Folder path",
+        "de": "Ordnerpfad",
+        "fr": "Chemin du dossier",
+    },
+    "files_new_folder": {
+        "ru": "Новая папка",
+        "en": "New folder",
+        "de": "Neuer Ordner",
+        "fr": "Nouveau dossier",
+    },
+    "files_copy": {"ru": "Копировать", "en": "Copy", "de": "Kopieren", "fr": "Copier"},
+    "files_move": {"ru": "Переместить", "en": "Move", "de": "Verschieben", "fr": "Déplacer"},
+    "files_paste": {"ru": "Вставить", "en": "Paste", "de": "Einfügen", "fr": "Coller"},
+    "files_delete": {"ru": "Удалить", "en": "Delete", "de": "Löschen", "fr": "Supprimer"},
+    "files_close": {"ru": "Закрыть", "en": "Close", "de": "Schließen", "fr": "Fermer"},
+    "files_cancel": {"ru": "Отмена", "en": "Cancel", "de": "Abbrechen", "fr": "Annuler"},
+    "files_empty": {
+        "ru": "Папка пуста",
+        "en": "This folder is empty",
+        "de": "Dieser Ordner ist leer",
+        "fr": "Ce dossier est vide",
+    },
+    "files_items": {
+        "ru": "Элементов: %d",
+        "en": "Items: %d",
+        "de": "Einträge: %d",
+        "fr": "Éléments : %d",
+    },
+    "files_hint": {
+        "ru": "Двойной клик — открыть · Ctrl+C/X/V — копировать/переместить/вставить · Del — удалить",
+        "en": "Double click — open · Ctrl+C/X/V — copy/move/paste · Del — delete",
+        "de": "Doppelklick — öffnen · Strg+C/X/V — kopieren/verschieben/einfügen · Entf — löschen",
+        "fr": "Double-clic — ouvrir · Ctrl+C/X/V — copier/déplacer/coller · Suppr — supprimer",
+    },
+    "files_kind_dir": {"ru": "Папка", "en": "Folder", "de": "Ordner", "fr": "Dossier"},
+    "files_kind_text": {"ru": "Текст", "en": "Text", "de": "Text", "fr": "Texte"},
+    "files_kind_image": {
+        "ru": "Изображение",
+        "en": "Image",
+        "de": "Bild",
+        "fr": "Image",
+    },
+    "files_kind_file": {"ru": "Файл", "en": "File", "de": "Datei", "fr": "Fichier"},
+    "files_copy_ready": {
+        "ru": "Копировать: %s — откройте папку и нажмите «Вставить»",
+        "en": "Copy: %s — open the folder and press “Paste”",
+        "de": "Kopieren: %s — Ordner öffnen und „Einfügen“ drücken",
+        "fr": "Copier : %s — ouvrez le dossier et appuyez sur « Coller »",
+    },
+    "files_move_ready": {
+        "ru": "Переместить: %s — откройте папку и нажмите «Вставить»",
+        "en": "Move: %s — open the folder and press “Paste”",
+        "de": "Verschieben: %s — Ordner öffnen und „Einfügen“ drücken",
+        "fr": "Déplacer : %s — ouvrez le dossier et appuyez sur « Coller »",
+    },
+    "files_copied": {
+        "ru": "Скопировано: %s",
+        "en": "Copied: %s",
+        "de": "Kopiert: %s",
+        "fr": "Copié : %s",
+    },
+    "files_moved": {
+        "ru": "Перемещено: %s",
+        "en": "Moved: %s",
+        "de": "Verschoben: %s",
+        "fr": "Déplacé : %s",
+    },
+    "files_deleted": {
+        "ru": "Удалено: %s",
+        "en": "Deleted: %s",
+        "de": "Gelöscht: %s",
+        "fr": "Supprimé : %s",
+    },
+    "files_created": {
+        "ru": "Создана папка: %s",
+        "en": "Folder created: %s",
+        "de": "Ordner erstellt: %s",
+        "fr": "Dossier créé : %s",
+    },
+    "files_create_title": {
+        "ru": "Новая папка",
+        "en": "New folder",
+        "de": "Neuer Ordner",
+        "fr": "Nouveau dossier",
+    },
+    "files_create_hint": {
+        "ru": "Имя папки",
+        "en": "Folder name",
+        "de": "Ordnername",
+        "fr": "Nom du dossier",
+    },
+    "files_create_confirm": {
+        "ru": "Создать",
+        "en": "Create",
+        "de": "Erstellen",
+        "fr": "Créer",
+    },
+    "files_new_folder_default": {
+        "ru": "Новая папка",
+        "en": "New folder",
+        "de": "Neuer Ordner",
+        "fr": "Nouveau dossier",
+    },
+    "files_delete_title": {
+        "ru": "Удалить «%s»?",
+        "en": "Delete “%s”?",
+        "de": "„%s“ löschen?",
+        "fr": "Supprimer « %s » ?",
+    },
+    "files_delete_body_dir": {
+        "ru": "Папка и всё её содержимое будут удалены без возможности возврата.",
+        "en": "The folder and everything in it will be deleted permanently.",
+        "de": "Der Ordner und sein gesamter Inhalt werden endgültig gelöscht.",
+        "fr": "Le dossier et tout son contenu seront supprimés définitivement.",
+    },
+    "files_delete_body_file": {
+        "ru": "Файл будет удалён без возможности возврата.",
+        "en": "The file will be deleted permanently.",
+        "de": "Die Datei wird endgültig gelöscht.",
+        "fr": "Le fichier sera supprimé définitivement.",
+    },
+    "files_image_viewer_title": {
+        "ru": "%s — просмотр",
+        "en": "%s — image viewer",
+        "de": "%s — Bildbetrachter",
+        "fr": "%s — visionneuse",
+    },
+    "files_no_dir": {
+        "ru": "Папка не найдена: %s",
+        "en": "Folder not found: %s",
+        "de": "Ordner nicht gefunden: %s",
+        "fr": "Dossier introuvable : %s",
+    },
+    "files_open_fail": {
+        "ru": "Не удалось открыть: %s",
+        "en": "Could not open: %s",
+        "de": "Konnte nicht öffnen: %s",
+        "fr": "Impossible d'ouvrir : %s",
+    },
+    "files_err_select": {
+        "ru": "Сначала выберите файл или папку.",
+        "en": "Select a file or folder first.",
+        "de": "Wählen Sie zuerst eine Datei oder einen Ordner.",
+        "fr": "Choisissez d'abord un fichier ou un dossier.",
+    },
+    "files_err_clipboard": {
+        "ru": "Буфер пуст: сначала нажмите «Копировать» или «Переместить».",
+        "en": "Clipboard is empty: press “Copy” or “Move” first.",
+        "de": "Zwischenablage ist leer: zuerst „Kopieren“ oder „Verschieben“ drücken.",
+        "fr": "Le presse-papiers est vide : appuyez d'abord sur « Copier » ou « Déplacer ».",
+    },
+    "files_err_exists": {
+        "ru": "Уже существует: %s",
+        "en": "Already exists: %s",
+        "de": "Existiert bereits: %s",
+        "fr": "Existe déjà : %s",
+    },
+    "files_err_name": {
+        "ru": "Недопустимое имя: %s",
+        "en": "Invalid name: %s",
+        "de": "Ungültiger Name: %s",
+        "fr": "Nom invalide : %s",
+    },
+    "files_err_same": {
+        "ru": "Источник и назначение совпадают: %s",
+        "en": "Source and destination are the same: %s",
+        "de": "Quelle und Ziel sind gleich: %s",
+        "fr": "La source et la destination sont les mêmes : %s",
+    },
+    "files_err_inside": {
+        "ru": "Нельзя поместить папку внутрь самой себя: %s",
+        "en": "Cannot put a folder inside itself: %s",
+        "de": "Ein Ordner kann nicht in sich selbst verschoben werden: %s",
+        "fr": "Impossible de placer un dossier dans lui-même : %s",
+    },
+    "files_err_missing": {
+        "ru": "Не найдено: %s",
+        "en": "Not found: %s",
+        "de": "Nicht gefunden: %s",
+        "fr": "Introuvable : %s",
+    },
+    "files_err_os": {
+        "ru": "Ошибка файловой системы: %s",
+        "en": "File system error: %s",
+        "de": "Dateisystemfehler: %s",
+        "fr": "Erreur du système de fichiers : %s",
+    },
 }
 
 
@@ -412,6 +651,22 @@ def set_language(code: str) -> str:
     return code
 
 
+def normalize_panel_position(position: str | None) -> str:
+    return position if position in PANEL_POSITIONS else DEFAULT_PANEL_POSITION
+
+
+def current_panel_position() -> str:
+    return normalize_panel_position(load_settings().get("panel_position"))
+
+
+def set_panel_position(position: str) -> str:
+    position = normalize_panel_position(position)
+    data = load_settings()
+    data["panel_position"] = position
+    save_settings(data)
+    return position
+
+
 def language_name(code: str) -> str:
     for item_code, name, _locale in LANGUAGES:
         if item_code == code:
@@ -451,3 +706,7 @@ def clock_text(now: datetime, lang: str | None = None) -> str:
     weekdays = WEEKDAYS.get(lang, WEEKDAYS[DEFAULT_LANGUAGE])
     months = MONTHS.get(lang, MONTHS[DEFAULT_LANGUAGE])
     return f"{weekdays[now.weekday()]}, {now.day} {months[now.month - 1]}  {now:%H:%M}"
+
+
+def clock_short_text(now: datetime) -> str:
+    return f"{now:%H:%M}"

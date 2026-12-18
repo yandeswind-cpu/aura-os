@@ -1,5 +1,5 @@
-"""Aura Settings: a GTK4 window with pages for sound, brightness, Wi-Fi and
-the system language (Aura shell labels + system locale)."""
+"""Aura Settings: a GTK4 window with pages for sound, brightness, Wi-Fi,
+the system language and the panel position."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 from . import i18n, settings_core  # noqa: E402
 from .common import configure_icon_theme, draw_logo, load_css  # noqa: E402
 
-PAGES = ("sound", "brightness", "wifi", "language")
+PAGES = ("sound", "brightness", "wifi", "language", "panel")
 
 
 class SettingsWindow(Gtk.ApplicationWindow):
@@ -36,8 +36,11 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self._wifi_row_data: dict[Gtk.ListBoxRow, settings_core.WifiNetwork] = {}
         self._lang_rows: dict[Gtk.ListBoxRow, str] = {}
         self._lang_notice: tuple[bool, str, str] | None = None
+        self._panel_notice: str | None = None
         self._dialog: Gtk.Window | None = None
         self._wifi_device = ""
+        self._panel_rows: dict[Gtk.ListBoxRow, str] = {}
+        self._panel_checks: dict[str, Gtk.Image] = {}
 
         self._build()
 
@@ -133,6 +136,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             ("brightness", "settings_brightness", "display-brightness-symbolic"),
             ("wifi", "settings_wifi", "network-wireless-symbolic"),
             ("language", "settings_language", "preferences-desktop-locale-symbolic"),
+            ("panel", "settings_panel", "video-display-symbolic"),
         ):
             button = Gtk.Button()
             button.add_css_class("settings-nav-btn")
@@ -158,6 +162,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.stack.add_named(self._build_brightness_page(), "brightness")
         self.stack.add_named(self._build_wifi_page(), "wifi")
         self.stack.add_named(self._build_language_page(), "language")
+        self.stack.add_named(self._build_panel_page(), "panel")
         self._show_page(self.page)
 
     def _on_nav(self, _button: Gtk.Button, name: str) -> None:
@@ -631,6 +636,85 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.wifi_msg.set_visible(True)
             self.wifi_status.set_label("")
         return False
+
+    # ------------------------------------------------------------------ panel
+    def _build_panel_page(self) -> Gtk.Widget:
+        page, card = self._page_shell("settings_panel", "settings_panel_desc")
+        card.add_css_class("settings-card-grow")
+        self._panel_rows = {}
+        self._panel_checks = {}
+        current = i18n.current_panel_position()
+
+        listing = Gtk.ListBox()
+        listing.add_css_class("settings-list")
+        listing.set_selection_mode(Gtk.SelectionMode.NONE)
+        listing.connect("row-activated", self._on_panel_row)
+        options = (
+            ("top", "panel_pos_top", "go-up-symbolic"),
+            ("bottom", "panel_pos_bottom", "go-down-symbolic"),
+            ("left", "panel_pos_left", "go-previous-symbolic"),
+            ("right", "panel_pos_right", "go-next-symbolic"),
+        )
+        for position, label_key, icon_name in options:
+            row = Gtk.ListBoxRow()
+            row.add_css_class("settings-row")
+            row.add_css_class("panel-pos-row")
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            icon = Gtk.Image.new_from_icon_name(icon_name)
+            icon.set_pixel_size(20)
+            icon.add_css_class("settings-row-icon")
+            box.append(icon)
+            label = Gtk.Label(label=self._tr(label_key))
+            label.add_css_class("net-name")
+            label.set_halign(Gtk.Align.START)
+            label.set_hexpand(True)
+            box.append(label)
+            check = Gtk.Image.new_from_icon_name("object-select-symbolic")
+            check.set_pixel_size(18)
+            check.add_css_class("net-connected")
+            check.set_visible(position == current)
+            box.append(check)
+            row.set_child(box)
+            if position == current:
+                row.add_css_class("active")
+            self._panel_rows[row] = position
+            self._panel_checks[position] = check
+            listing.append(row)
+        card.append(listing)
+
+        self.panel_notice = Gtk.Label(label=self._panel_notice or "")
+        self.panel_notice.add_css_class("settings-message")
+        self.panel_notice.set_wrap(True)
+        self.panel_notice.set_xalign(0.0)
+        self.panel_notice.set_visible(bool(self._panel_notice))
+        card.append(self.panel_notice)
+
+        note = Gtk.Label(label=self._tr("panel_pos_note"))
+        note.add_css_class("settings-muted")
+        note.set_wrap(True)
+        note.set_xalign(0.0)
+        card.append(note)
+        return page
+
+    def _on_panel_row(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
+        position = self._panel_rows.get(row)
+        if position is None or position == i18n.current_panel_position():
+            return
+        i18n.set_panel_position(position)
+        for candidate, candidate_position in self._panel_rows.items():
+            selected = candidate_position == position
+            check = self._panel_checks.get(candidate_position)
+            if check is not None:
+                check.set_visible(selected)
+            if selected:
+                candidate.add_css_class("active")
+            else:
+                candidate.remove_css_class("active")
+        name = self._tr(f"panel_pos_{position}")
+        self._panel_notice = self._tr("panel_pos_saved", name)
+        if hasattr(self, "panel_notice"):
+            self.panel_notice.set_label(self._panel_notice)
+            self.panel_notice.set_visible(True)
 
     # --------------------------------------------------------------- language
     def _build_language_page(self) -> Gtk.Widget:

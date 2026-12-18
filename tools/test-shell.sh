@@ -8,6 +8,7 @@
 #   tools/test-shell.sh panel    start the panel (layer-shell on Wayland, a window on X11)
 #   tools/test-shell.sh menu     open the application menu window
 #   tools/test-shell.sh settings open the Aura Settings window
+#   tools/test-shell.sh files    open the Aura Files window
 #   tools/test-shell.sh xvfb    start both under Xvfb, save out/shell-xvfb.png and quit
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,7 +45,7 @@ python3 -m aura.panel >/dev/null 2>&1 &
 PANEL=$!
 sleep 4
 import -window root "$AURA_SHOT_PANEL"
-python3 -m aura.menu >/dev/null 2>&1 &
+python3 -m aura.files >/dev/null 2>&1 &
 MENU=$!
 sleep 4
 import -window root "$AURA_SHOT_MENU"
@@ -68,5 +69,6 @@ case "$MODE" in
     panel)    exec python3 -m aura.panel ;;
     menu)     exec python3 -m aura.menu ;;
     settings) exec python3 -m aura.settings ;;
-    *)        echo "usage: tools/test-shell.sh [panel|menu|settings|xvfb]" >&2; exit 2 ;;
+    files)    exec python3 -m aura.files ;;
+    *)        echo "usage: tools/test-shell.sh [panel|menu|settings|files|xvfb]" >&2; exit 2 ;;
 esac

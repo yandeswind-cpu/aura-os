@@ -135,6 +135,32 @@ def layer_setup(
         return False
 
 
+def layer_reanchor(
+    window: Gtk.Window,
+    *,
+    anchors: tuple[str, ...],
+    exclusive_zone: int = -1,
+) -> bool:
+    """Move an existing layer-shell window to new edges (for the panel position)."""
+    module = _layer_shell_module()
+    if module is None:
+        return False
+    try:
+        edges = {
+            "top": module.Edge.TOP,
+            "bottom": module.Edge.BOTTOM,
+            "left": module.Edge.LEFT,
+            "right": module.Edge.RIGHT,
+        }
+        for anchor in ("top", "bottom", "left", "right"):
+            module.set_anchor(window, edges[anchor], anchor in anchors)
+        module.set_exclusive_zone(window, exclusive_zone)
+        return True
+    except Exception as exc:  # pragma: no cover - depends on the compositor
+        print(f"aura: layer-shell reanchor failed: {exc}", file=sys.stderr)
+        return False
+
+
 def monitor_size() -> tuple[int, int]:
     """Size of the first monitor, used as a fallback without layer-shell (e.g. X11)."""
     display = Gdk.Display.get_default()

@@ -1,6 +1,6 @@
 # Aura OS
 
-Aura OS — это Debian (arm64, trixie) со своей оболочкой **Aura**: своя панель, своё меню приложений с поиском, своё приложение «Настройки» (звук, яркость, Wi-Fi, язык), своя тема и своя сессия на Wayland (labwc). Система собирается в образ диска одной командой. Есть два образа:
+Aura OS — это Debian (arm64, trixie) со своей оболочкой **Aura**: своя панель, своё меню приложений с поиском, свой файловый менеджер «Файлы», своё приложение «Настройки» (звук, яркость, Wi‑Fi, язык, положение панели), своя тема и своя сессия на Wayland (labwc). Система собирается в образ диска одной командой. Есть два образа:
 
 - **`aura-os-rpi5.img`** — для Raspberry Pi 5 (SD-карта, загрузка через загрузочную FAT-часть с фирменными файлами Pi);
 - **`aura-os-qemu.img`** + ядро + initrd — для запуска в QEMU на обычном компьютере.
@@ -9,12 +9,12 @@ Aura OS — это Debian (arm64, trixie) со своей оболочкой **A
 
 ## Готовый образ (без своей Linux-машины)
 
-Образы собирает GitHub Actions на `ubuntu-24.04` (workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)) и выкладывает в релиз **[v0.3](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.3)**. Прямые ссылки на файлы не требуют входа в GitHub. GitHub не принимает в релиз файлы больше 2 ГБ, поэтому большие образы лежат частями по 1900 МиБ (`*.img.part00`, `*.img.part01`).
+Образы собирает GitHub Actions на `ubuntu-24.04` (workflow [`.github/workflows/build.yml`](.github/workflows/build.yml)) и выкладывает в релиз **[v0.4](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.4)**. Прямые ссылки на файлы не требуют входа в GitHub. GitHub не принимает в релиз файлы больше 2 ГБ, поэтому большие образы лежат частями по 1900 МиБ (`*.img.part00`, `*.img.part01`).
 
 ### Скачать и склеить образ для Raspberry Pi 5
 
 ```bash
-base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.3
+base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.4
 curl -LO "$base/SHA256SUMS"
 curl -LO "$base/aura-os-rpi5.img.part00"
 curl -LO "$base/aura-os-rpi5.img.part01"
@@ -34,7 +34,7 @@ sudo dd if=aura-os-rpi5.img of=/dev/sdX bs=4M status=progress conv=fsync
 ### Запустить в QEMU
 
 ```bash
-base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.3
+base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.4
 curl -LO "$base/SHA256SUMS"
 curl -LO "$base/aura-os-qemu.img.part00"
 curl -LO "$base/aura-os-qemu.img.part01"
@@ -49,7 +49,7 @@ AURA_QEMU_INITRD=aura-os-qemu-initrd.img \
 tools/run-qemu.sh
 ```
 
-Нужны `qemu-system-arm` (`sudo apt install qemu-system-arm`) и файл `tools/run-qemu.sh` из этого репозитория. Также есть запасной вариант: вкладка **Actions** → запуск «Build Aura OS images» → артефакт `aura-os-v0.3` (хранится 30 дней).
+Нужны `qemu-system-arm` (`sudo apt install qemu-system-arm`) и файл `tools/run-qemu.sh` из этого репозитория. Также есть запасной вариант: вкладка **Actions** → запуск «Build Aura OS images» → артефакт `aura-os-v0.4` (хранится 30 дней).
 
 ### Запуск на Android (Limbo ARM / Limbo x86)
 
@@ -66,41 +66,66 @@ tools/run-qemu.sh
 
 ## Проверка в QEMU (сделано)
 
+Рабочий стол Aura 0.4: панель сверху, закреплённые приложения и трей (по умолчанию):
+
 ![Рабочий стол Aura в QEMU: панель задач и трей](docs/screenshots/qemu-boot.png)
 
-![NetSurf, запущенный с панели задач](docs/screenshots/qemu-browser.png)
+Файловый менеджер «Файлы» (`aura-files`) в стиле Aura:
+
+![Файлы: домашняя папка](docs/screenshots/qemu-files.png)
+
+Текст открывается в Mousepad:
+
+![Файлы: текст открыт в Mousepad](docs/screenshots/qemu-files-mousepad.png)
+
+Картинка открывается во встроенном просмотрщике:
+
+![Файлы: просмотр изображения](docs/screenshots/qemu-files-image.png)
+
+Меню приложений (открыто кнопкой «Aura» на панели слева; PCManFM заменён на «Файлы»):
 
 ![Меню Aura в QEMU](docs/screenshots/qemu-menu.png)
+
+«Настройки» → «Панель»:
+
+![Настройки: Панель](docs/screenshots/settings-panel.png)
+
+Панель внизу, слева и справа (перестраивается сразу, с закреплёнными, треем и кнопками окон):
+
+![Панель внизу](docs/screenshots/qemu-panel-bottom.png)
+
+![Панель слева](docs/screenshots/qemu-panel-left.png)
+
+![Панель справа](docs/screenshots/qemu-panel-right.png)
+
+Остальные страницы «Настроек» в v0.4:
 
 ![Настройки: Звук](docs/screenshots/settings-sound.png)
 
 ![Настройки: Яркость](docs/screenshots/settings-brightness.png)
 
-![Настройки: Wi-Fi](docs/screenshots/settings-wifi.png)
+![Настройки: Wi‑Fi](docs/screenshots/settings-wifi.png)
 
 ![Настройки: Язык](docs/screenshots/settings-language.png)
 
-![Настройки: Язык переключён на английский](docs/screenshots/settings-language-en.png)
+Образ v0.4 скачан из релиза (части склеены, sha256 сошёлся), запущен в облачной среде без KVM: `qemu-system-aarch64` (TCG) 8.2, `-machine virt -cpu cortex-a72 -smp 2 -m 2048`, ядро `aura-os-qemu-vmlinuz`, initrd `aura-os-qemu-initrd.img`, диск `aura-os-qemu.img` как virtio-blk, `virtio-gpu-pci`, `-net none`, USB-планшет и USB-клавиатура. Загрузка до рабочего стола — около 4–5 минут (TCG без KVM). Проверено:
 
-Образ v0.3 скачан из релиза (части склеены, sha256 сошёлся), запущен в облачной среде без KVM: `qemu-system-aarch64` (TCG) 8.2, `-machine virt -cpu cortex-a72 -smp 2 -m 2048`, ядро `aura-os-qemu-vmlinuz`, initrd `aura-os-qemu-initrd.img`, диск `aura-os-qemu.img` как virtio-blk, `virtio-gpu-pci`, `-net none`. Загрузка до рабочего стола — около 4 минут (TCG без KVM). Проверено:
-
-- **Панель задач.** Слева кнопка «Aura», затем пять закреплённых приложений со своими значками (NetSurf, PCManFM, foot, Mousepad, «Настройки»). Клик по значку запускает приложение: NetSurf открыл стартовую страницу (`qemu-browser.png`), foot — терминал, Mousepad — окно редактора, «Настройки» — окно настроек. Кнопки открытых окон появляются в панели, клик переключает на окно.
-- **Свой список закреплённых.** Записал `~/.config/aura/pinned.conf` с двумя приложениями — панель перечитала файл без перезапуска и показала новый список; после удаления файла вернулись закреплённые по умолчанию.
-- **Трей.** Иконки звука (приглушён: звуковой карты в QEMU нет), яркости, сети (нет сети), часы, шестерёнка, питание. Клик по иконке звука открыл «Настройки» на странице «Звук» (`settings-sound.png`), по иконке сети — на странице «Wi‑Fi» (`settings-wifi.png`), по иконке яркости — на странице «Яркость» (`settings-brightness.png`), по шестерёнке — «Настройки».
-- **Настройки.** Все четыре страницы: Звук (сообщение «Звуковая карта не найдена»), Яркость (сообщение, что подсветка недоступна), Wi‑Fi (сообщение «Wi‑Fi‑адаптер не найден», кнопка «Обновить»), Язык. Переключение на English сразу меняет подписи панели, меню и настроек (`settings-language-en.png`), пишет `~/.config/aura/settings.json` и `/etc/default/locale`; возврат на русский работает так же.
-- **Меню.** Открывается кнопкой «Aura», в сетке есть NetSurf Web Browser, Mousepad, PCManFM, «Настройки» (`qemu-menu.png`).
-- **Исправленная по ходу проверки ошибка.** Mousepad, запущенный с панели или из меню, сразу закрывался с «GTK 2/3 symbols detected. Using GTK 2/3 and GTK 4 in the same process is not supported»: он наследовал `LD_PRELOAD=libgtk4-layer-shell.so.0`, который сессия задаёт для панели и меню. Теперь `apps.launch` запускает приложения без этого preload, и Mousepad открывается с панели.
+- **Файлы (`aura-files`).** Открываются с панели задач, из меню и по `Super` → поиск. Показана домашняя папка (`qemu-files.png`), вход в папку `Docs` и возврат кнопкой «Назад», открытие `readme.txt` в Mousepad (`qemu-files-mousepad.png`), открытие `aura-demo.png` во встроенном просмотрщике (`qemu-files-image.png`), создание папки `QaFolder` через диалог «Новая папка», копирование `Notes.txt` в `QaFolder` кнопками «Копировать» → «Вставить» (статус «Скопировано: Notes.txt», в папке 1 элемент), удаление копии через диалог подтверждения («Папка пуста», «Удалено: Notes.txt»), перемещение `Notes.txt` в `QaFolder` кнопками «Переместить» → «Вставить» (статус «Перемещено: Notes.txt»). PCManFM в образе и меню больше нет.
+- **Выбор положения панели.** «Настройки» → «Панель»: пункты «Вверху», «Внизу», «Слева», «Справа». Клик по «Внизу» сразу перестроил панель в нижнюю горизонтальную (`qemu-panel-bottom.png`), по «Слева» — в вертикальную слева (`qemu-panel-left.png`), по «Справа» — в вертикальную справа (`qemu-panel-right.png`); каждый раз в «Настройках» показывается «Панель перемещена: …» и галочка на выбранном пункте. В левом положении кнопка-звёздочка открыла меню приложений (`qemu-menu.png`), в правом клик по закреплённому значку «Файлы» открыл новое окно «Файлы»; панель внизу и справа сохранила закреплённые приложения, кнопки открытых окон и трей (звук, яркость, сеть, часы, настройки, питание).
+- **Сохранение выбора.** После выбора «Справа» образ был перезагружен заново (новый запуск QEMU): панель сразу появилась справа, с закреплёнными приложениями и треем (`qemu-panel-right.png`). Выбор хранится в `~/.config/aura/settings.json` (`"panel_position": "right"`) и не сбрасывает язык.
+- **Остальные страницы «Настроек»** (`settings-sound.png`, `settings-brightness.png`, `settings-wifi.png`, `settings-language.png`): сообщения «Звуковая карта не найдена», «Яркость недоступна…», «Wi‑Fi‑адаптер не найден», список языков (русский, английский, немецкий, французский) с текущей локалью `ru_RU.UTF-8`.
+- **Меню.** Открывается кнопкой «Aura», в сетке Foot, Mousepad, NetSurf, «Настройки» и «Файлы»; поиск по слову `files` находит «Файлы».
 
 В QEMU нет звуковой карты, подсветки и Wi‑Fi‑адаптера, поэтому реальные устройства там не проверить — только эти сообщения.
 
-## Файлы релиза v0.3
+## Файлы релиза v0.4
 
-Сборка от 2026-12-17 (панель задач с закреплёнными приложениями, трей, браузер NetSurf), workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/49979654789
+Сборка от 2026-12-18 (Aura Files, положение панели, v0.4), workflow зелёный: https://github.com/yandeswind-cpu/aura-os/actions/runs/50228298661
 
 | Файл | Размер | Что это |
 |---|---|---|
-| `aura-os-rpi5.img.part00`, `aura-os-rpi5.img.part01` | 1900.0 МиБ + 533.0 МиБ | образ для Raspberry Pi 5 (2551185408 байт) |
-| `aura-os-qemu.img.part00`, `aura-os-qemu.img.part01` | 1900.0 МиБ + 405.0 МиБ | диск для QEMU (2416967680 байт) |
+| `aura-os-rpi5.img.part00`, `aura-os-rpi5.img.part01` | 1900.0 МиБ + 469.0 МиБ | образ для Raspberry Pi 5 (2484076544 байт) |
+| `aura-os-qemu.img.part00`, `aura-os-qemu.img.part01` | 1900.0 МиБ + 341.0 МиБ | диск для QEMU (2349858816 байт) |
 | `aura-os-qemu-vmlinuz`, `aura-os-qemu-initrd.img` | 36.0 МиБ, 35.5 МиБ | ядро и initrd для QEMU |
 | `SHA256SUMS` | — | sha256 целых образов |
 | `README.md` | — | этот файл |
@@ -108,28 +133,42 @@ tools/run-qemu.sh
 Контрольные суммы целых (склеенных) образов:
 
 ```
-e215116c938176e9c4fd80963dc214b6c3630143c44596914b4560f879b5c9f9  aura-os-qemu.img
-32ade4c313cd0db4951c785dc472c8eabdea15776cd1ff05470d23fdff1ea20a  aura-os-rpi5.img
+2a3ac15cd996f6558f8771aa6e6913dfe8ad756b7ce9b49e66be90704c653482  aura-os-qemu.img
+571c453ec7c2f788f68ee801d9d6a5643710e70179c9eb9af11c31b0fca9245e  aura-os-rpi5.img
 ```
 
-Прошлые релизы не перезаписывались: [v0.1](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.1), [v0.2](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.2).
+Прошлые релизы не перезаписывались: [v0.1](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.1), [v0.2](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.2), [v0.3](https://github.com/yandeswind-cpu/aura-os/releases/tag/v0.3).
 
-Запасной вариант: артефакт `aura-os-v0.3` во вкладке Actions (хранится 30 дней).
+Запасной вариант: артефакт `aura-os-v0.4` во вкладке Actions (хранится 30 дней).
+
+## Что нового в 0.4
+
+- **Свой файловый менеджер «Файлы»** (`aura-files`, `shell/aura/files.py` и `files_core.py`) вместо PCManFM: окно в стиле Aura со списком папок и файлов, кнопки «Назад», «Вверх», «Домой», поле пути, вход в папку и возврат, открытие текста в Mousepad, картинок во встроенном просмотрщике, создание папки, копирование, перемещение и удаление с подтверждением. Закреплён на панели и есть в меню (`.desktop` — `aura-files.desktop`). Горячие клавиши: `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, `Ctrl+Shift+N`, `Delete`, `Alt+←`, `Backspace`. Вся файловая логика вынесена в `files_core.py` (без GTK) и покрыта юнит-тестами.
+- **Положение панели задач.** В «Настройках» появилась страница «Панель»: «Вверху», «Внизу», «Слева», «Справа». Панель перестраивается сразу (горизонтальная ↔ вертикальная, меняются якоря layer-shell через `layer_reanchor`, часы показывают короткое время на вертикальной панели), закреплённые приложения, кнопки окон, трей и кнопка меню работают в любом положении. Выбор хранится в `~/.config/aura/settings.json` в поле `panel_position` рядом с языком.
+- Версия системы — 0.4.0 (`config/aura-os.conf`, `build.sh`, `shell/aura/__init__.py`).
 
 ## Что умеет оболочка Aura
 
-**Панель** (`aura-panel`, верхняя полоса 40 px на слое Wayland layer-shell):
+**Панель** (`aura-panel`, слой Wayland layer-shell; положение — сверху, снизу, слева или справа):
 
-- слева кнопка меню (звёздочка + «Aura») открывает меню приложений;
-- панель задач: закреплённые приложения (по умолчанию NetSurf, файловый менеджер PCManFM, терминал foot, редактор mousepad, «Настройки») — запускаются одним кликом, затем кнопки открытых окон (через `aura-toplevel`: клик — переключиться, средняя кнопка — закрыть);
+- кнопка меню (звёздочка + «Aura» на горизонтальной панели, только звёздочка на вертикальной) открывает меню приложений;
+- панель задач: закреплённые приложения (по умолчанию NetSurf, «Файлы», терминал foot, редактор Mousepad, «Настройки») — запускаются одним кликом, затем кнопки открытых окон (через `aura-toplevel`: клик — переключиться, средняя кнопка — закрыть);
 - список закреплённых задаётся в файле: `/usr/share/aura/pinned.conf` (общий) или `~/.config/aura/pinned.conf` (свой, заменяет общий) — по одному имени `.desktop`-файла в строке, `#` — комментарий; панель перечитывает файл на лету;
-- трей справа: иконки звука (зависит от громкости и mute), яркости, сети (Wi‑Fi / проводная / нет сети), батарея (если есть), часы (день недели, дата, время), шестерёнка «Настроек» и кнопка питания (выключить / перезагрузить);
-- клик по иконке звука, яркости или сети открывает нужную страницу «Настроек» (`aura-settings --page sound|brightness|wifi|language`), часы и шестерёнка — «Настройки»;
-- подписи панели (сеть, часы, подсказки, меню питания) — на языке из настроек, меняются на лету.
+- трей: иконки звука (зависит от громкости и mute), яркости, сети (Wi‑Fi / проводная / нет сети), батарея (если есть), часы (день недели, дата, время; на вертикальной панели — `ЧЧ:ММ`), шестерёнка «Настроек» и кнопка питания (выключить / перезагрузить);
+- клик по иконке звука, яркости или сети открывает нужную страницу «Настроек» (`aura-settings --page sound|brightness|wifi|language|panel`), часы и шестерёнка — «Настройки»;
+- подписи панели (сеть, часы, подсказки, меню питания) — на языке из настроек, меняются на лету; положение панели тоже перечитывается на лету из `~/.config/aura/settings.json`.
+
+**Файлы** (`aura-files`, окно GTK4 в стиле Aura):
+
+- список папок и файлов с иконками, типами и размерами (папки сортируются первыми); поле пути для перехода; кнопки «Назад», «Вверх», «Домой», «Новая папка», «Копировать», «Переместить», «Вставить», «Удалить»;
+- клик по папке — вход, «Назад» — возврат по истории, «Вверх» — на уровень выше, «Домой» — в `~`; двойной клик или Enter — открыть;
+- текст открывается в Mousepad, изображения — во встроенном просмотрщике (закрывается по Esc), остальные файлы — через `xdg-open`, если он есть;
+- создание папки с проверкой имени (`Ctrl+Shift+N`), копирование и перемещение с буфером (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`), удаление с диалогом подтверждения (`Delete`); при конфликте имён или ошибке файловой системы показывается понятное сообщение на языке оболочки;
+- подписи на русском, английском, немецком и французском (`i18n.py`).
 
 **Меню** (`aura-menu`, полноэкранное наложение):
 
-- поле поиска и сетка приложений из XDG `.desktop`-файлов (4 колонки, иконки Adwaita, названия и подсказки на языке оболочки);
+- поле поиска и сетка приложений из XDG `.desktop`-файлов (иконки Adwaita, названия и подсказки на языке оболочки);
 - пункт «Настройки» открывает окно настроек;
 - поиск по названию, описанию, имени файла и категориям; слова через пробел — логическое И;
 - клавиатура: печать — в поиск, ↑↓←→ и Tab — переход к сетке, Enter — запуск выбранного, Esc — закрыть;
@@ -140,8 +179,9 @@ e215116c938176e9c4fd80963dc214b6c3630143c44596914b4560f879b5c9f9  aura-os-qemu.i
 
 - **Звук** — ползунок громкости и выключатель звука через `wpctl` (PipeWire), `pactl` (PulseAudio) или `amixer` (ALSA) — что есть в системе; если звуковой карты нет, показывается сообщение;
 - **Яркость** — ползунок подсветки из `/sys/class/backlight` (запись через `sudo -n /usr/bin/aura-set-brightness`); если подсветки нет (QEMU, внешний монитор), показывается сообщение, что яркость недоступна;
-- **Wi-Fi** — список сетей и подключение через NetworkManager (`nmcli`), поле пароля для защищённых сетей, кнопка «Обновить»; если Wi-Fi-адаптера нет, показывается сообщение;
-- **Язык** — русский, английский, немецкий, французский: меняет подписи панели, меню и настроек сразу (файл `~/.config/aura/settings.json`) и локаль системы (`/etc/default/locale`, `/etc/locale.conf` через `sudo -n /usr/bin/aura-set-locale`); новая локаль для программ применяется после повторного входа.
+- **Wi‑Fi** — список сетей и подключение через NetworkManager (`nmcli`), поле пароля для защищённых сетей, кнопка «Обновить»; если Wi‑Fi‑адаптера нет, показывается сообщение;
+- **Язык** — русский, английский, немецкий, французский: меняет подписи панели, меню, «Файлов» и настроек сразу (файл `~/.config/aura/settings.json`) и локаль системы (`/etc/default/locale`, `/etc/locale.conf` через `sudo -n /usr/bin/aura-set-locale`); новая локаль для программ применяется после повторного входа;
+- **Панель** — выбор края экрана для панели задач: «Вверху», «Внизу», «Слева», «Справа». Выбор применяется сразу и сохраняется в `~/.config/aura/settings.json` (`panel_position`), после перезапуска панели или сеанса панель встаёт на выбранный край.
 
 **Сессия и оформление**:
 
@@ -151,15 +191,7 @@ e215116c938176e9c4fd80963dc214b6c3630143c44596914b4560f879b5c9f9  aura-os-qemu.i
 - горячие клавиши (labwc `rc.xml`): `Super` / `Super+Space` — меню, `Super+I` — настройки, `Super+Enter` — терминал, `Super+Q` — закрыть окно, `Super+←/→` — прикрепить к краю, `Super+↑` — развернуть, `Alt+Tab` — следующее окно, `Print` — скриншот в `~/Pictures/aura`;
 - правый клик по рабочему столу — меню labwc с «Приложения Aura», терминалом, файлами, перезагрузкой и выключением.
 
-Приложения в образе: `aura-settings` (настройки), `netsurf-gtk` (лёгкий браузер NetSurf), `foot` (терминал), `mousepad` (редактор), `pcmanfm` (файлы), `swaybg`, `grim` + `wl-clipboard` (скриншоты), `xwayland` (X11-приложения).
-
-![Панель Aura](docs/screenshots/panel.jpg)
-
-![Меню Aura](docs/screenshots/menu.jpg)
-
-![Поиск в меню](docs/screenshots/menu-search.jpg)
-
-Скриншоты из QEMU (`qemu-boot.png`, `qemu-browser.png`, `qemu-menu.png`, `settings-*.png`) сняты с настоящей загрузки образа v0.3 под labwc (Wayland layer-shell, 1280×800, TCG). Три старых скриншота (`panel.jpg`, `menu.jpg`, `menu-search.jpg`) сделаны из оболочки, запущенной вручную в Xvfb (без layer-shell — окна на весь экран).
+Приложения в образе: `aura-files` (файлы), `aura-settings` (настройки), `netsurf-gtk` (лёгкий браузер NetSurf), `foot` (терминал), `mousepad` (редактор), `swaybg`, `grim` + `wl-clipboard` (скриншоты), `xwayland` (X11-приложения). PCManFM в образ больше не ставится.
 
 ## Сборка самому
 
@@ -181,7 +213,7 @@ sudo ./build.sh qemu --reuse-rootfs   # переиспользовать build/r
 |---|---|---|
 | 00 | `stages/00-base.sh` | `debootstrap --arch=arm64 --foreign trixie` + второй этап под `qemu-user-static` |
 | 01 | `stages/01-system.sh` | apt-репозитории, базовые пакеты (systemd, dbus, NetworkManager, sudo, curl…), имя машины, часовой пояс, пользователь и группы, sudoers, автологин на tty1, `~/.profile` |
-| 02 | `stages/02-gui.sh` | `linux-image-arm64`, `raspi-firmware`, `firmware-brcm80211`, `alsa-utils`, labwc, swaybg, foot, mousepad, pcmanfm, netsurf-gtk, xwayland, GTK4 + PyGObject + gtk4-layer-shell, `adwaita-icon-theme` + `librsvg2-common` (SVG-иконки); копирует оболочку Aura, тему, конфиг labwc, помощники настроек; собирает `aura-toplevel` из C; генерирует обои; удаляет build-зависимости |
+| 02 | `stages/02-gui.sh` | `linux-image-arm64`, `raspi-firmware`, `firmware-brcm80211`, `alsa-utils`, labwc, swaybg, foot, mousepad, netsurf-gtk, xwayland, GTK4 + PyGObject + gtk4-layer-shell, `adwaita-icon-theme` + `librsvg2-common` (SVG-иконки); копирует оболочку Aura (включая `aura-files`), тему, конфиг labwc, помощники настроек; собирает `aura-toplevel` из C; генерирует обои; удаляет build-зависимости |
 | 03 | `stages/03-image.sh` | qemu: ext4-образ (`mkfs.ext4 -d`) + таблица разделов через `sfdisk` и `dd`; rpi5: FAT32-раздел `AURA-BOOT` 128 МиБ (`mkfs.vfat` + `mcopy`: `start4.elf`, `fixup4.dat`, `bootcode.bin`, `kernel8.img`, `initrd.img`, `bcm2712-rpi-5-b.dtb`, `config.txt`, `cmdline.txt`) + ext4 `aura-root` |
 
 Loop-монтирование не нужно. Требуется `e2fsprogs` ≥ 1.47 (`mkfs.ext4 -d`).
@@ -196,7 +228,9 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 \
     fonts-inter fonts-dejavu-core
 tools/test-shell.sh panel       # панель (на Wayland — layer-shell, на X11 — окно)
 tools/test-shell.sh menu        # меню
-tools/test-shell.sh xvfb        # оба окна под Xvfb, скриншоты в out/
+tools/test-shell.sh settings    # настройки
+tools/test-shell.sh files       # файловый менеджер «Файлы»
+tools/test-shell.sh xvfb        # панель и файлы под Xvfb, скриншоты в out/
 ```
 
 ## Структура репозитория
@@ -212,9 +246,11 @@ stages/03-image.sh       образы диска (QEMU и Raspberry Pi 5)
 files/boot/rpi5/         config.txt и cmdline.txt для Pi 5
 tools/run-qemu.sh        запуск образа QEMU
 tools/test-shell.sh      запуск оболочки без образа
-shell/aura/              оболочка на Python + GTK4: panel.py, pinned.py, menu.py, settings.py, settings_core.py, i18n.py, apps.py, common.py, style.css
+shell/aura/              оболочка на Python + GTK4: panel.py, pinned.py, menu.py,
+                         files.py, files_core.py, settings.py, settings_core.py,
+                         i18n.py, apps.py, common.py, style.css
 shell/pinned.conf        закреплённые приложения панели задач по умолчанию
-shell/desktop/           aura-settings.desktop — пункт «Настройки» в меню приложений
+shell/desktop/           aura-settings.desktop, aura-files.desktop — пункты меню приложений
 shell/helpers/           aura-set-brightness и aura-set-locale — root-помощники для настроек
 shell/aura-toplevel/     C-мост «список окон labwc → панель» (wayland-scanner + gcc)
 shell/labwc/             конфиг сессии: rc.xml, autostart, shutdown, environment, menu.xml
@@ -230,18 +266,20 @@ docs/screenshots/        скриншоты оболочки и рабочего
 | Что | Как проверено | Статус |
 |---|---|---|
 | Синтаксис всех shell-скриптов, Python-модулей, XML labwc | `bash -n`, `py_compile`, разбор XML | да |
-| Оболочка под Xvfb (GTK 4.14): панель, меню, поиск `mou` + Enter → запуск `mousepad`, повторный вызов закрывает меню, Esc | запуск из `shell/` под X11 | да |
+| Логика `files_core.py` и `i18n.py` (без GTK) | юнит-тесты: сортировка, типы файлов, создание/копирование/перемещение/удаление, конфликты имён, symlink, все ключи i18n на 4 языках, `panel_position` сохраняется вместе с языком | да |
+| «Файлы» и «Настройки» под Xvfb (GTK 4.14) | окно в стиле Aura, диалог новой папки, создание `TestDir`, копирование и перемещение кнопками UI (подтверждено на файловой системе), просмотр картинки, открытие текста в Mousepad, диалог удаления; страница «Панель» и запись `panel_position` в `settings.json` | да |
+| Панель под X11 (без layer-shell) | вертикальная слева, перестройка на лету в bottom/right без ошибок | да |
+| Оболочка под Xvfb: панель, меню, поиск, запуск приложений, Esc | запуск из `shell/` под X11 | да |
 | `aura-toplevel` | `gcc -Wall -Wextra` с protocol.c от `wayland-scanner` | да (собирается) |
 | `stages/03-image.sh` | прогон на макетном корне: sfdisk, FAT32 (mtools), ext4 (`mkfs.ext4 -d`), dd | да |
 | Генератор обоев | `python3 make_wallpaper.py out.png` | да |
 | Пакеты и файлы (trixie: labwc, gtk4-layer-shell, raspi-firmware, bcm2712-rpi-5-b.dtb) | проверено по репозиториям пакетов | да |
-| Полная сборка образов (`sudo bash ./build.sh all`) с нуля | GitHub Actions, ubuntu-24.04 + qemu-user-static: debootstrap, стадии 00–02 (rootfs ~1.3 ГиБ), оба образа, релиз v0.3 и артефакт `aura-os-v0.3` | да |
-| Запуск готового образа v0.3 в QEMU (TCG, без KVM) | образ v0.3 из релиза: части склеены, sha256 сошёлся; `-machine virt -cpu cortex-a72 -m 2048`, virtio-gpu, без сети; загрузка ~4 мин до сессии Aura; панель с панелью задач и треем, меню, окно в теме Aura, кнопки окон в панели (`aura-toplevel`); скриншоты `qemu-boot.png`, `qemu-menu.png` | да |
-| Панель задач и трей (v0.3) в QEMU | 5 закреплённых значков (NetSurf, PCManFM, foot, Mousepad, «Настройки»); клик по значку запускает приложение (NetSurf — `qemu-browser.png`, foot, Mousepad, «Настройки»); трей: звук, яркость, сеть, часы, шестерёнка, питание; клики по звуку/сети/яркости открывают «Настройки» на страницах Звук/Wi‑Fi/Яркость | да |
-| Свой список закреплённых `~/.config/aura/pinned.conf` | запись файла в QEMU: панель перечитала список без перезапуска; удаление файла вернуло закреплённые по умолчанию | да |
-| Запуск GTK 2/3-приложений с панели/из меню | в QEMU Mousepad падал из-за унаследованного `LD_PRELOAD=libgtk4-layer-shell.so.0`; после исправления `apps.launch` (запуск без layer-shell preload) Mousepad открывается с панели | да |
-| Настройки в QEMU | окно открыто кнопкой-шестерёнкой, кликом по часам и пунктом меню; все 4 страницы; сообщения об отсутствии звуковой карты, подсветки и Wi‑Fi‑адаптера; переключение ru→en→ru: подписи панели/меню/окна меняются сразу, `settings.json` и `/etc/default/locale` (`en_US.UTF-8`) записаны; скриншоты `settings-*.png` | да |
-| Логические тесты `settings_core` и `i18n` (без GTK) | фейковые `wpctl`/`amixer`, backlight, `nmcli`, локаль; `tools/test-shell.sh settings` | да |
+| Полная сборка образов (`sudo bash ./build.sh all`) с нуля | GitHub Actions, ubuntu-24.04 + qemu-user-static: debootstrap, стадии 00–02, оба образа, релиз v0.4 и артефакт `aura-os-v0.4` | да |
+| Запуск готового образа v0.4 в QEMU (TCG, без KVM) | образ v0.4 из релиза: части склеены, sha256 сошёлся; `-machine virt -cpu cortex-a72 -m 2048`, virtio-gpu, без сети; загрузка ~4–5 мин до сессии Aura; панель с закреплёнными и треем, меню, окна в теме Aura (`qemu-boot.png`, `qemu-menu.png`) | да |
+| Файловый менеджер «Файлы» в QEMU | запуск с панели и из меню; вход в `Docs`, «Назад», открытие `readme.txt` в Mousepad, картинки во встроенном просмотрщике; создание `QaFolder`, копирование `Notes.txt` в `QaFolder`, удаление с подтверждением, перемещение `Notes.txt`; скриншоты `qemu-files*.png` | да |
+| Положение панели в QEMU | «Настройки» → «Панель»: «Внизу», «Слева», «Справа» — панель перестраивается сразу; в левом положении меню открывается кнопкой-звёздочкой, в правом закреплённый значок «Файлы» открывает окно; трей, кнопки окон и подписи на месте; скриншоты `settings-panel.png`, `qemu-panel-bottom/left/right.png` | да |
+| Сохранение положения панели | после выбора «Справа» образ перезагружен заново: панель сразу справа с закреплёнными и треем; `~/.config/aura/settings.json` содержит `"panel_position": "right"` | да |
+| Настройки в QEMU | все 5 страниц: сообщения об отсутствии звуковой карты, подсветки и Wi‑Fi‑адаптера; список языков и текущая локаль; скриншоты `settings-*.png` | да |
 | Звук, яркость, Wi‑Fi на реальном железе Raspberry Pi 5 | не проверялось (нет платы): нужны реальная звуковая карта/подсветка/Wi‑Fi‑адаптер и NetworkManager | нет |
 | Запуск готового образа на Raspberry Pi 5 | не запускалось (нет платы) | нет |
 

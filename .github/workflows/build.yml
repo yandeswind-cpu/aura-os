@@ -83,21 +83,20 @@ jobs:
           } 2>&1 | tee prepare.log
           exit "${PIPESTATUS[0]}"
 
-      - name: Publish GitHub Release v0.3
+      - name: Publish GitHub Release v0.4
         if: github.ref == 'refs/heads/main' && success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3
-          name: "Aura OS 0.3 — панель задач с закреплёнными приложениями и трей"
+          tag_name: v0.4
+          name: "Aura OS 0.4 — свои файлы и панель на любой край"
           body: |
-            Образы Aura OS 0.3, собранные автоматически в GitHub Actions.
+            Образы Aura OS 0.4, собранные автоматически в GitHub Actions.
 
-            **Новое в 0.3**
+            **Новое в 0.4**
 
-            - панель задач в стиле Aura: закреплённые приложения (NetSurf, файловый менеджер PCManFM, терминал foot, редактор mousepad, «Настройки») запускаются одним кликом; список закреплённых задаётся в `/usr/share/aura/pinned.conf` или `~/.config/aura/pinned.conf`;
-            - трей с иконками состояния: звук, яркость, сеть (Wi‑Fi / проводная / нет сети), батарея (если есть), часы; клик по значку звука, яркости или сети открывает нужную страницу «Настроек»;
-            - в образ добавлен лёгкий браузер NetSurf (`netsurf-gtk`);
-            - «Настройки» понимают `--page sound|brightness|wifi|language`.
+            - свой файловый менеджер «Файлы» (`aura-files`) в стиле Aura вместо PCManFM: папки и файлы, переход в папки и назад, открытие текста в Mousepad, картинок во встроенном просмотрщике, создание папки, копирование, перемещение и удаление; закреплён на панели задач и есть в меню приложений;
+            - в «Настройках» появилась страница «Панель»: панель задач можно поставить вверху, внизу, слева или справа; она перестраивается сразу, закреплённые приложения, трей и меню работают в любом положении, выбор хранится в `~/.config/aura/settings.json`;
+            - прежние возможности на месте: панель задач и трей, меню приложений, NetSurf, foot, Mousepad, «Настройки» (звук, яркость, Wi‑Fi, язык).
 
             **Файлы**
 
@@ -110,7 +109,7 @@ jobs:
             **Если образ разбит на части (больше 1.9 ГБ)**
 
             ```bash
-            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.3
+            base=https://github.com/yandeswind-cpu/aura-os/releases/download/v0.4
             curl -LO "$base/SHA256SUMS"
             curl -LO "$base/aura-os-rpi5.img.part00"
             curl -LO "$base/aura-os-rpi5.img.part01"   # и так далее, все части
@@ -143,7 +142,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: aura-os-v0.3
+          name: aura-os-v0.4
           path: |
             build/out/release/*
             build.log

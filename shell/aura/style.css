@@ -840,7 +840,7 @@ window.welcome-window {
 
 .welcome-title {
   color: @aura_text;
-  font-size: 27px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: 0.2px;
 }
@@ -848,6 +848,7 @@ window.welcome-window {
 .welcome-desc {
   color: @aura_muted;
   font-size: 14px;
+  margin-top: 2px;
 }
 
 .welcome-list {

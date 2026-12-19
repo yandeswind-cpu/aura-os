@@ -111,7 +111,7 @@ class WelcomeWindow(Gtk.ApplicationWindow):
         card.add_css_class("welcome-card")
         card.set_halign(Gtk.Align.CENTER)
         card.set_valign(Gtk.Align.CENTER)
-        card.set_size_request(680, -1)
+        card.set_size_request(720, -1)
         root.add_overlay(card)
         self._card = card
 
@@ -169,7 +169,8 @@ class WelcomeWindow(Gtk.ApplicationWindow):
         return header
 
     def _build_heading(self) -> Gtk.Widget:
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_hexpand(True)
         if self.step == "language":
             title_key, desc_key = "welcome_lang_title", "welcome_lang_desc"
         elif self.step == "user":
@@ -186,7 +187,8 @@ class WelcomeWindow(Gtk.ApplicationWindow):
             title_text = self._t(title_key)
         title = Gtk.Label(label=title_text)
         title.add_css_class("welcome-title")
-        title.set_halign(Gtk.Align.START)
+        title.set_halign(Gtk.Align.FILL)
+        title.set_hexpand(True)
         title.set_xalign(0.0)
         title.set_wrap(True)
         box.append(title)
@@ -201,7 +203,8 @@ class WelcomeWindow(Gtk.ApplicationWindow):
             )
         desc = Gtk.Label(label=desc_text)
         desc.add_css_class("welcome-desc")
-        desc.set_halign(Gtk.Align.START)
+        desc.set_halign(Gtk.Align.FILL)
+        desc.set_hexpand(True)
         desc.set_xalign(0.0)
         desc.set_wrap(True)
         box.append(desc)
@@ -325,8 +328,8 @@ class WelcomeWindow(Gtk.ApplicationWindow):
 
     def _build_done_body(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        icon = Gtk.Image.new_from_icon_name("emblem-ok-symbolic")
-        icon.set_pixel_size(52)
+        icon = Gtk.Image.new_from_icon_name("object-select-symbolic")
+        icon.set_pixel_size(56)
         icon.add_css_class("welcome-done-icon")
         icon.set_halign(Gtk.Align.START)
         box.append(icon)

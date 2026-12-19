@@ -1,0 +1,37 @@
+#!/bin/sh
+# Aura OS: remove the old default account after the first-run welcome wizard.
+# Runs as root from aura-welcome-cleanup.service on boot.
+set -eu
+
+MARKER_DIR=/var/lib/aura
+DONE_FILE="$MARKER_DIR/welcome-done"
+OLD_FILE="$MARKER_DIR/old-user"
+
+[ -f "$DONE_FILE" ] || exit 0
+[ -f "$OLD_FILE" ] || exit 0
+
+old="$(cat "$OLD_FILE" 2>/dev/null || true)"
+new="$(sed -n 's/^username=//p' "$DONE_FILE" 2>/dev/null | head -n 1)"
+
+case "$old" in
+    ""|root|"$new")
+
+        rm -f "$OLD_FILE"
+        exit 0
+        ;;
+esac
+
+case "$old" in
+    *[!a-z0-9_-]*)
+        rm -f "$OLD_FILE"
+        exit 0
+        ;;
+esac
+
+if id "$old" >/dev/null 2>&1; then
+    userdel -r "$old" >/dev/null 2>&1 || userdel "$old" >/dev/null 2>&1 || true
+fi
+if [ -d "/home/$old" ] && [ "$old" != "$new" ]; then
+    rm -rf "/home/$old"
+fi
+rm -f "$OLD_FILE"

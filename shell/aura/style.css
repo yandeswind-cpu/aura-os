@@ -797,3 +797,189 @@ window.files-window entry.files-location:focus-within {
 .files-actions scrollbar {
   background: transparent;
 }
+
+/* ----------------------------------------------------------- Aura Welcome */
+
+window.welcome-window {
+  background-color: @aura_bg;
+  color: @aura_text;
+}
+
+.welcome-backdrop {
+  background-color: @aura_bg;
+}
+
+.welcome-scrim {
+  background-color: rgba(6, 9, 20, 0.55);
+}
+
+.welcome-card {
+  background-color: rgba(21, 28, 48, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 26px;
+  padding: 28px 34px 26px 34px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5);
+}
+
+.welcome-header {
+  padding-bottom: 2px;
+}
+
+.welcome-brand {
+  color: @aura_text;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.welcome-step {
+  color: @aura_muted;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.welcome-title {
+  color: @aura_text;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.welcome-desc {
+  color: @aura_muted;
+  font-size: 14px;
+}
+
+.welcome-list {
+  background-color: @aura_surface_hi;
+  border: 1px solid @aura_border;
+  border-radius: 16px;
+  padding: 5px;
+}
+
+.welcome-list > row.welcome-lang-row {
+  background: none;
+  border: 1px solid transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+
+.welcome-list > row.welcome-lang-row:last-child {
+  border-bottom: 1px solid transparent;
+}
+
+.welcome-list > row.welcome-lang-row:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.welcome-list > row.welcome-lang-row.active {
+  background-color: rgba(139, 124, 255, 0.20);
+  border-color: rgba(139, 124, 255, 0.55);
+}
+
+.welcome-lang-name {
+  color: @aura_text;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.welcome-lang-code {
+  color: @aura_muted;
+  font-size: 12px;
+}
+
+.welcome-check {
+  color: @aura_accent2;
+}
+
+.welcome-field-label {
+  color: @aura_text;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.welcome-window entry.welcome-entry {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: @aura_text;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-size: 15px;
+  box-shadow: none;
+  min-height: 24px;
+}
+
+.welcome-window entry.welcome-entry:focus-within {
+  border-color: rgba(139, 124, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.20);
+}
+
+.welcome-window entry.welcome-entry text > placeholder {
+  color: @aura_muted;
+}
+
+.welcome-hint {
+  color: @aura_muted;
+  font-size: 12px;
+}
+
+.welcome-preview {
+  color: @aura_accent2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.welcome-error {
+  background-color: rgba(255, 99, 99, 0.14);
+  border: 1px solid rgba(255, 99, 99, 0.4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #ffc2c2;
+  font-size: 13px;
+}
+
+.welcome-done-icon {
+  color: @aura_accent2;
+}
+
+.welcome-footer {
+  padding-top: 4px;
+}
+
+.welcome-window button.welcome-btn {
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  color: @aura_text;
+  border-radius: 12px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.welcome-window button.welcome-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.welcome-window button.welcome-btn.primary {
+  background-color: @aura_accent;
+  border-color: @aura_accent;
+  color: #ffffff;
+}
+
+.welcome-window button.welcome-btn.primary:hover {
+  background-color: #9a8dff;
+}
+
+.welcome-window button.welcome-btn:disabled {
+  opacity: 0.5;
+}
+
+.welcome-status {
+  color: @aura_accent2;
+  font-size: 12px;
+  font-weight: 600;
+}

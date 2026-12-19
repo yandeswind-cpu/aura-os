@@ -74,14 +74,18 @@ cat > "$ROOTFS/etc/sudoers.d/10-aura-user" <<EOF
 $AURA_USER ALL=(ALL:ALL) ALL
 EOF
 cat > "$ROOTFS/etc/sudoers.d/20-aura-power" <<EOF
-# Aura OS: power actions, brightness, locale and Wi-Fi from the desktop need no password prompt.
-$AURA_USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/aura-set-brightness, /usr/bin/aura-set-locale, /usr/bin/nmcli
+# Aura OS: power actions, brightness, locale, Wi-Fi and first-run setup need no password prompt.
+$AURA_USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/aura-set-brightness, /usr/bin/aura-set-locale, /usr/bin/nmcli, /usr/bin/aura-welcome-apply
 EOF
 chmod 0440 "$ROOTFS/etc/sudoers.d/10-aura-user" "$ROOTFS/etc/sudoers.d/20-aura-power"
 run_chroot 'visudo -cf /etc/sudoers.d/10-aura-user >/dev/null && visudo -cf /etc/sudoers.d/20-aura-power >/dev/null'
 
 # --- NetworkManager (nmcli is used by Settings → Wi-Fi) ----------------------
 run_chroot 'systemctl enable NetworkManager.service'
+
+# --- first-run welcome marker (must be absent in a fresh image) --------------
+install -d -m 0755 "$ROOTFS/var/lib/aura"
+rm -f "$ROOTFS/var/lib/aura/welcome-done" "$ROOTFS/var/lib/aura/old-user" "$ROOTFS/var/lib/aura/lock"
 
 # --- console autologin into the Aura session ---------------------------------
 mkdir -p "$ROOTFS/etc/systemd/system/getty@tty1.service.d"

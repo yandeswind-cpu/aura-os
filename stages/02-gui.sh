@@ -89,13 +89,26 @@ cat > "$ROOTFS/usr/bin/aura-files" <<'EOF'
 # Aura Files launcher
 PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m aura.files "$@"
 EOF
+# Aura Welcome (first-run wizard: language, user name, password)
+cat > "$ROOTFS/usr/bin/aura-welcome" <<'EOF'
+#!/bin/sh
+# Aura Welcome launcher
+PYTHONPATH="/usr/lib/aura${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 -m aura.welcome "$@"
+EOF
 install -d "$ROOTFS/usr/share/applications"
 install -m 0644 "$PROJECT_ROOT/shell/desktop/aura-settings.desktop" "$ROOTFS/usr/share/applications/aura-settings.desktop"
 install -m 0644 "$PROJECT_ROOT/shell/desktop/aura-files.desktop" "$ROOTFS/usr/share/applications/aura-files.desktop"
 install -m 0644 "$PROJECT_ROOT/shell/pinned.conf" "$ROOTFS/usr/share/aura/pinned.conf"
 install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-set-brightness" "$ROOTFS/usr/bin/aura-set-brightness"
 install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-set-locale" "$ROOTFS/usr/bin/aura-set-locale"
-chmod 0755 "$ROOTFS/usr/bin/aura-panel" "$ROOTFS/usr/bin/aura-menu" "$ROOTFS/usr/bin/aura-settings" "$ROOTFS/usr/bin/aura-files"
+install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-welcome-apply" "$ROOTFS/usr/bin/aura-welcome-apply"
+install -m 0755 "$PROJECT_ROOT/shell/helpers/aura-welcome-cleanup" "$ROOTFS/usr/bin/aura-welcome-cleanup"
+chmod 0755 "$ROOTFS/usr/bin/aura-panel" "$ROOTFS/usr/bin/aura-menu" "$ROOTFS/usr/bin/aura-settings" "$ROOTFS/usr/bin/aura-files" "$ROOTFS/usr/bin/aura-welcome"
+
+# Remove the old default account on the first boot after the welcome wizard.
+install -m 0644 "$PROJECT_ROOT/shell/systemd/aura-welcome-cleanup.service" "$ROOTFS/etc/systemd/system/aura-welcome-cleanup.service"
+run_chroot 'systemctl enable aura-welcome-cleanup.service >/dev/null'
+rm -f "$ROOTFS/var/lib/aura/welcome-done" "$ROOTFS/var/lib/aura/old-user" "$ROOTFS/var/lib/aura/lock"
 
 # --- labwc configuration and Aura theme --------------------------------------
 install -d "$ROOTFS/etc/xdg/labwc" "$ROOTFS/usr/share/themes/Aura/labwc"

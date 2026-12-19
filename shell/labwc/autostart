@@ -6,5 +6,12 @@ if command -v swaybg >/dev/null 2>&1 && [ -f /usr/share/aura/wallpaper.png ]; th
     swaybg -m fill -i /usr/share/aura/wallpaper.png &
 fi
 
-# The Aura panel. It starts the window-list bridge (aura-toplevel) itself.
-/usr/bin/aura-panel &
+# First start: show the Aura welcome wizard (language, user name, password).
+# After it is done the desktop session restarts as the new user and the panel
+# starts normally. If the wizard fails, fall back to the panel.
+if [ ! -f /var/lib/aura/welcome-done ] && [ -x /usr/bin/aura-welcome ]; then
+    ( /usr/bin/aura-welcome || /usr/bin/aura-panel ) &
+else
+    # The Aura panel. It starts the window-list bridge (aura-toplevel) itself.
+    /usr/bin/aura-panel &
+fi

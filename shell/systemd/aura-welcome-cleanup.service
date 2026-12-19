@@ -1,0 +1,11 @@
+[Unit]
+Description=Aura OS: remove the old default user after first-run setup
+ConditionPathExists=/var/lib/aura/old-user
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/aura-welcome-cleanup
+
+[Install]
+WantedBy=multi-user.target

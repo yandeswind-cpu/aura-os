@@ -1,0 +1,167 @@
+#!/bin/sh
+# Aura OS: apply the choices of the first-run welcome wizard (root helper).
+# Reads three lines from stdin: user name, language code, password.
+# It can run only once: after success /var/lib/aura/welcome-done exists and
+# later calls are refused.
+set -eu
+
+MARKER_DIR=/var/lib/aura
+MARKER="$MARKER_DIR/welcome-done"
+OLD_FILE="$MARKER_DIR/old-user"
+MIN_PASSWORD_LENGTH=4
+
+fail() {
+    echo "ERR:$1" >&2
+    if [ -n "${2:-}" ]; then
+        echo "$2" >&2
+    fi
+    exit 1
+}
+
+[ "$(id -u)" -eq 0 ] || fail "not-root" "must run as root"
+
+if [ -f "$MARKER" ]; then
+    fail "setup-done" "welcome setup is already complete"
+fi
+
+IFS= read -r username || true
+IFS= read -r lang || true
+IFS= read -r password || true
+
+case "$username" in
+    ""|*[!a-z0-9_-]*|[0-9]*|-*) fail "invalid-user" "invalid user name" ;;
+esac
+if [ "${#username}" -gt 32 ]; then
+    fail "invalid-user" "user name is too long"
+fi
+case "$username" in
+    root|daemon|bin|sys|sync|games|man|lp|mail|news|uucp|proxy|www-data|backup|list|irc|_apt|nobody|messagebus|sshd|systemd-network|systemd-timesync|systemd-resolve|polkitd) fail "user-exists" "reserved user name" ;;
+esac
+
+case "$lang" in
+    ru) locale="ru_RU.UTF-8" ;;
+    en) locale="en_US.UTF-8" ;;
+    de) locale="de_DE.UTF-8" ;;
+    fr) locale="fr_FR.UTF-8" ;;
+    *) fail "invalid-language" "unsupported language: $lang" ;;
+esac
+
+[ "${#password}" -ge "$MIN_PASSWORD_LENGTH" ] || fail "weak-password" "the password is too short"
+
+old="${SUDO_USER:-}"
+case "$old" in
+    ""|root) fail "no-session-user" "SUDO_USER is not set" ;;
+esac
+id "$old" >/dev/null 2>&1 || fail "no-session-user" "session user not found: $old"
+
+mkdir -p "$MARKER_DIR"
+chmod 0755 "$MARKER_DIR"
+exec 9>"$MARKER_DIR/lock"
+flock -n 9 || fail "busy" "another setup is running"
+
+if [ -f "$MARKER" ]; then
+    fail "setup-done" "welcome setup is already complete"
+fi
+
+if [ "$username" != "$old" ]; then
+    if id "$username" >/dev/null 2>&1; then
+        fail "user-exists" "user already exists: $username"
+    fi
+    if [ -e "/home/$username" ]; then
+        fail "user-exists" "home folder already exists: /home/$username"
+    fi
+    useradd --create-home --shell /bin/bash \
+        --groups sudo,video,render,input,audio,netdev,plugdev "$username" \
+        || fail "failed" "useradd failed"
+    if [ -d "/home/$old" ]; then
+        cp -a "/home/$old/." "/home/$username/" || fail "failed" "cannot copy the home folder"
+    fi
+    chown -R "$username:$username" "/home/$username" || fail "failed" "chown failed"
+    printf '%s\n' "$old" > "$OLD_FILE"
+    chmod 0644 "$OLD_FILE"
+else
+    rm -f "$OLD_FILE"
+fi
+
+printf '%s:%s\n' "$username" "$password" | chpasswd || fail "failed" "chpasswd failed"
+printf 'root:%s\n' "$password" | chpasswd || fail "failed" "root password failed"
+
+# Lock the old default account right away. It is removed on the next boot by
+# aura-welcome-cleanup.service (userdel cannot remove a user with live processes).
+if [ "$username" != "$old" ] && id "$old" >/dev/null 2>&1; then
+    passwd -l "$old" >/dev/null 2>&1 || true
+fi
+
+cat > /etc/sudoers.d/10-aura-user <<EOF
+# Aura OS: the desktop user can use sudo with a password.
+$username ALL=(ALL:ALL) ALL
+EOF
+cat > /etc/sudoers.d/20-aura-power <<EOF
+# Aura OS: power actions, brightness, locale, Wi-Fi and first-run setup need no password prompt.
+$username ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/aura-set-brightness, /usr/bin/aura-set-locale, /usr/bin/nmcli, /usr/bin/aura-welcome-apply
+EOF
+chmod 0440 /etc/sudoers.d/10-aura-user /etc/sudoers.d/20-aura-power
+visudo -cf /etc/sudoers.d/10-aura-user >/dev/null || fail "failed" "sudoers check failed"
+visudo -cf /etc/sudoers.d/20-aura-power >/dev/null || fail "failed" "sudoers check failed"
+
+mkdir -p /etc/systemd/system/getty@tty1.service.d
+cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<EOF
+# Aura OS: log in as $username on the first console without a password prompt.
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --noclear --autologin $username %I \$TERM
+Type=simple
+EOF
+systemctl daemon-reload >/dev/null 2>&1 || true
+
+# Make sure the new home folder starts the Aura session on tty1.
+profile="/home/$username/.profile"
+if [ -f "$profile" ] && ! grep -q 'aura-session' "$profile"; then
+    cat >> "$profile" <<'EOF'
+
+# Aura OS: start the Aura desktop session on the first console.
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ] && [ "$(tty 2>/dev/null || true)" = "/dev/tty1" ] && [ -x /usr/bin/aura-session ]; then
+    exec /usr/bin/aura-session
+fi
+EOF
+fi
+chown "$username:$username" "$profile" 2>/dev/null || true
+
+# System locale.
+if [ -x /usr/bin/aura-set-locale ]; then
+    /usr/bin/aura-set-locale "$locale" >/dev/null || fail "failed" "cannot set the locale"
+else
+    printf 'LANG=%s\n' "$locale" > /etc/default/locale
+    printf 'LANG=%s\n' "$locale" > /etc/locale.conf
+fi
+
+# User environment and Aura settings (language).
+mkdir -p "/home/$username/.config/environment.d" "/home/$username/.config/aura"
+printf 'LANG=%s\n' "$locale" > "/home/$username/.config/environment.d/10-aura-locale.conf"
+python3 - "/home/$username/.config/aura/settings.json" "$lang" <<'PY' || fail "failed" "cannot write Aura settings"
+import json
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+lang = sys.argv[2]
+try:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        data = {}
+except (OSError, ValueError):
+    data = {}
+data["language"] = lang
+path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+PY
+chown -R "$username:$username" "/home/$username/.config" || true
+
+cat > "$MARKER" <<EOF
+username=$username
+language=$lang
+locale=$locale
+date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOF
+chmod 0644 "$MARKER"
+sync
+echo "ok"
